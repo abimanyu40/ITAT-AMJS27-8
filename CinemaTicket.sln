@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CinemaTicket.Api", "CinemaTicket.Api\CinemaTicket.Api.csproj", "{BA3CE7CB-7459-42B7-A40B-70751606356D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CinemaTicket.Client", "CinemaTicket.Client\CinemaTicket.Client.csproj", "{3D671CB3-4DC6-4F1B-8E92-A09F95843BBB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CinemaTicket.Tests", "CinemaTicket.Tests\CinemaTicket.Tests.csproj", "{36B4809B-158D-4C57-AF64-BDB8B044ACBB}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{BA3CE7CB-7459-42B7-A40B-70751606356D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BA3CE7CB-7459-42B7-A40B-70751606356D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BA3CE7CB-7459-42B7-A40B-70751606356D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BA3CE7CB-7459-42B7-A40B-70751606356D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3D671CB3-4DC6-4F1B-8E92-A09F95843BBB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3D671CB3-4DC6-4F1B-8E92-A09F95843BBB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3D671CB3-4DC6-4F1B-8E92-A09F95843BBB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3D671CB3-4DC6-4F1B-8E92-A09F95843BBB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{36B4809B-158D-4C57-AF64-BDB8B044ACBB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{36B4809B-158D-4C57-AF64-BDB8B044ACBB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{36B4809B-158D-4C57-AF64-BDB8B044ACBB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{36B4809B-158D-4C57-AF64-BDB8B044ACBB}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

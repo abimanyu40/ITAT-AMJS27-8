@@ -1,0 +1,29 @@
+
+
+
+
+SETUP
+dotnet new sln -n CinemaTicket
+
+dotnet new webapi -o CinemaTicket.Api -f net8.0 --use-controllers
+dotnet new blazorwasm -o CinemaTicket.Client -f net8.0
+dotnet new xunit -o CinemaTicket.Tests -f net8.0
+
+dotnet sln add CinemaTicket.Api CinemaTicket.Client CinemaTicket.Tests
+
+dotnet add CinemaTicket.Tests reference CinemaTicket.Api
+
+
+Package Backend
+cd CinemaTicket.Api
+dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL --version 8.0.*
+dotnet add package Microsoft.EntityFrameworkCore.Design --version 8.0.*
+dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer --version 8.0.*
+dotnet add package BCrypt.Net-Next
+dotnet add package Swashbuckle.AspNetCore
+cd ..
+
+Package Testing
+cd CinemaTicket.Tests
+dotnet add package Microsoft.AspNetCore.Mvc.Testing --version 8.0.*
+cd ..
