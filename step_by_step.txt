@@ -1,0 +1,104 @@
+Langkah Pengerjaan Step-by-Step
+Tahap 1 — Setup Awal & Keamanan Repo (Wajib dari Awal)
+Buat .gitignore dulu (aturan soal melarang commit password/secret ke Git):
+Abaikan bin/, obj/, .env, appsettings.Development.json (atau file tempat kamu menyimpan password DB & JWT Secret).
+Buat template appsettings.Example.json (berisi placeholder tanpa password asli) untuk di-commit ke Git.
+Install NuGet package sesuai daftar di catatan.txt:
+Di CinemaTicket.Api: Npgsql.EntityFrameworkCore.PostgreSQL (8.0.), Microsoft.EntityFrameworkCore.Design (8.0.), Microsoft.AspNetCore.Authentication.JwtBearer (8.0.*), BCrypt.Net-Next, Swashbuckle.AspNetCore.
+Di CinemaTicket.Tests: Microsoft.AspNetCore.Mvc.Testing (8.0.*).
+Siapkan PostgreSQL lokal dan buat database (misal cinema_ticket_db + DB terpisah untuk testing).
+Siapkan Rencana Kerja (Task Board / Tabel) sejak awal agar bisa mencatat rencana vs realisasi waktu (termasuk siapa yang mengerjakan) sesuai syarat soal.
+Tahap 2 — Database, Migration, & Seed Data (CinemaTicket.Api)
+Buat Entity Models & AppDbContext sesuai ERD di PRD.md:
+8 tabel: users, movies, studios, seats, showtimes, bookings, booking_seats, tickets.
+Pasang Constraint & Index Kritis di OnModelCreating / Migration:
+Partial Unique Index anti double-booking pada booking_seats: UNIQUE (showtime_id, seat_id) WHERE status IN ('HELD', 'BOOKED') (uq_active_showtime_seat).
+Unique seat per studio: UNIQUE (studio_id, seat_code) pada seats.
+Index expired hold: INDEX (expires_at) WHERE status = 'PENDING' pada bookings.
+Unique email (users), name (studios), ticket_code (tickets).
+Jalankan EF Core Migration (dotnet ef migrations add InitialCreate lalu dotnet ef database update).
+Buat Database Seeder (jalan otomatis saat startup atau via script) yang mengisi minimal sesuai soal:
+1 Admin (admin@bioskop.local, role ADMIN).
+2 Penonton (penonton1@bioskop.local, penonton2@bioskop.local, role USER).
+Data contoh: 2–3 film, 2 studio (misal 5×8 dan 6×10 kursi ter-generate otomatis A1..), dan beberapa jadwal tayang aktif.
+Tahap 3 — Fondasi Backend, Auth, & RBAC (CinemaTicket.Api)
+Konfigurasi Program.cs:
+Daftarkan DbContext (Npgsql), CORS (agar CinemaTicket.Client bisa akses API), JWT Bearer Authentication, Authorization, dan Swagger lengkap dengan tombol Authorize untuk input Bearer token.
+Buat wrapper response JSON standar ({ success, data, message } dan { success: false, error: { code, message } }) + global exception handling.
+Hapus file template bawaan (WeatherForecast.cs & WeatherForecastController.cs).
+Implementasikan Auth Endpoints:
+POST /api/auth/register (hash password pakai BCrypt, default role USER, validasi email duplikat -> 409).
+POST /api/auth/login (verifikasi BCrypt, terbitkan JWT berisi userId, email, name, role, salah -> 401).
+GET /api/auth/me (butuh login -> 200 / 401).
+Tahap 4 — Fitur Admin (ADMIN Only)
+Implementasikan Endpoint Admin dengan [Authorize(Roles = "ADMIN")] (pastikan USER biasa otomatis kena 403 Forbidden):
+Movies: POST/PUT/DELETE /api/admin/movies (+ validasi input -> 400, not found -> 404, konflik relasi -> 409).
+Studios: POST/PUT/DELETE /api/admin/studios — saat create studio, auto-generate kursi (A1 dst.) sesuai total_rows × seats_per_row.
+Showtimes: POST/PUT/DELETE /api/admin/showtimes — sertakan validasi anti jadwal bentrok/overlap di studio yang sama (409 Conflict).
+Tahap 5 — Fitur Penonton & Inti Kasus Khusus (Bagian Paling Dinilai)
+Implementasikan Endpoint Read Penonton:
+GET /api/movies, GET /api/movies/:id, GET /api/showtimes (bisa filter movieId / tanggal).
+GET /api/showtimes/:id/seats -> jalankan Lazy Expiration dulu untuk hold yang sudah lewat 10 menit, lalu kembalikan denah kursi dengan status AVAILABLE, HELD, atau BOOKED.
+Implementasikan POST /api/bookings (3 Lapis Concurrency Control):
+Buka BeginTransactionAsync().
+Lapis 1 (Row Lock & Anti-Deadlock): kunci baris kursi di tabel seats dengan raw SQL SELECT id FROM seats WHERE id = ANY(...) AND studio_id = ... ORDER BY id ASC FOR UPDATE.
+Lapis 3a (Lazy Expiration): ubah booking PENDING pada kursi terkait yang expires_at <= NOW() menjadi EXPIRED dan booking_seats menjadi RELEASED.
+Cek apakah ada booking_seats aktif (HELD/BOOKED) untuk (showtime_id, seat_id). Jika ada -> ROLLBACK dan balas 409 Conflict (SEAT_ALREADY_TAKEN).
+Jika aman -> insert bookings (PENDING, expires_at = NOW + 10 menit) dan booking_seats (HELD) -> COMMIT -> balas 201 Created.
+Lapis 2 (Safety Net): tangkap error PostgreSQL 23505 (unique_violation dari Partial Unique Index) dan petakan ke 409 Conflict.
+Implementasikan Pembayaran, Pembatalan, & Tiket:
+GET /api/bookings/:id (cek kepemilikan / admin, tampilkan status & expiresAt).
+POST /api/bookings/:id/pay (dalam transaksi, kunci baris booking -> cek owner -> cek status PENDING & expires_at > NOW(); jika sudah lewat 10 menit ubah jadi EXPIRED, lepas kursi RELEASED, balas 410 Gone; jika valid ubah jadi CONFIRMED, kursi BOOKED, generate tickets dengan ticket_code unik -> 200 OK).
+POST /api/bookings/:id/cancel (ubah PENDING -> CANCELLED & kursi -> RELEASED).
+GET /api/tickets/my & GET /api/tickets/:id.
+Implementasikan Background Cleanup (BackgroundService):
+Jalan tiap 1 menit untuk mengubah booking PENDING yang expires_at <= NOW() menjadi EXPIRED dan booking_seats-nya menjadi RELEASED.
+Tahap 6 — Bukti Kasus Khusus via Automated Test (CinemaTicket.Tests)
+Tulis Integration Test dengan xUnit + WebApplicationFactory (wajib menggunakan PostgreSQL sungguhan, bukan InMemory DB, agar FOR UPDATE dan Partial Unique Index benar-benar teruji):
+Test 1 — Kursi Rebutan (Wajib di Soal): kirim 2 request POST /api/bookings secara paralel (Task.WhenAll) memakai token penonton1 dan penonton2 untuk showtimeId dan kursi C5 yang sama. Pastikan:
+Tepat 1 mendapat 201 Created.
+Tepat 1 mendapat 409 Conflict (SEAT_ALREADY_TAKEN).
+Di DB hanya ada 1 record aktif (HELD) untuk (showtimeId, C5).
+Test 2 — Hold 10 Menit Expired: mundurkan expires_at ke masa lalu -> pastikan POST /api/bookings/:id/pay mengembalikan 410 Gone, dan penonton lain bisa memesan kursi C5 kembali (201 Created).
+Test 3 — RBAC & Validasi (Sangat Dianjurkan): pastikan USER memanggil endpoint /api/admin/* mendapat 403 Forbidden.
+Tahap 7 — Frontend SPA (CinemaTicket.Client — Blazor WebAssembly)
+Setup Infrastruktur Client:
+Konfigurasi HttpClient ke base URL Backend API + mekanisme simpan JWT (misal localStorage), pasang header Authorization: Bearer <token>, dan AuthenticationStateProvider untuk membaca role (ADMIN / USER).
+Bersihkan halaman template bawaan (Counter.razor, Weather.razor).
+Buat Layout & Navigasi Sesuai Role:
+NavMenu otomatis menampilkan menu Admin (Film, Studio, Jadwal) jika role ADMIN, dan menu Penonton (Daftar Film, Tiket Saya) jika role USER + tombol Logout.
+Buat Halaman Auth:
+Login & Register, menampilkan pesan error dari backend dengan jelas.
+Buat Halaman Admin:
+Manajemen Film (list, tambah, edit, hapus).
+Manajemen Studio (list, tambah + input baris & kursi per baris, edit, hapus).
+Manajemen Jadwal Tayang (list, tambah pilih film + studio + jam + harga, edit, hapus; tampilkan error jika jadwal bentrok).
+Buat Halaman Penonton:
+Daftar Film & Jadwal Tayang.
+Denah Kursi Interaktif: tampilkan grid sesuai baris & nomor kursi dengan warna berbeda (AVAILABLE, HELD, BOOKED, dan kursi yang sedang dipilih). Saat klik Pesan dan terkena 409 Conflict, tampilkan pesan error backend dengan jelas lalu auto-refresh denah kursi.
+Halaman Checkout / Pembayaran: tampilkan ringkasan kursi, total harga, countdown timer 10 menit, tombol Bayar dan Batalkan. Jika waktu habis (410 Gone / timer 00:00), tampilkan pesan waktu habis dan arahkan kembali ke denah.
+Halaman Tiket Saya: daftar tiket yang sudah dibayar lengkap dengan kode tiket, film, studio, kursi, dan jadwal tayang.
+Tahap 8 — Dokumentasi, Bonus (Opsional), & Finalisasi Pengumpulan
+Tulis README.md lengkap:
+Prasyarat & versi (.NET 8 SDK, PostgreSQL, dotnet-ef).
+Cara setup config/database, menjalankan migration + seed, menjalankan Backend & Frontend, dan menjalankan dotnet test.
+Daftar akun demo (admin, penonton1, penonton2) beserta passwordnya.
+Link/cara membuka Swagger UI (atau sertakan Postman collection).
+Finalisasi Dokumen Arsitektur (PDF):
+Cocokkan ulang isi PRD.md dengan implementasi akhir (nama endpoint, nama tabel, nama class, hasil test).
+Render semua diagram Mermaid agar rapi, lalu export menjadi PDF.
+Finalisasi Rencana Kerja (PDF atau Link Board):
+Lengkapi kolom realisasi waktu dan status selesai semua task, lalu export ke PDF (atau pastikan link Trello/GitHub Projects bersifat public).
+(Opsional — Bonus Nilai Tambah):
+Tambahkan docker-compose.yml (minimal untuk PostgreSQL atau full-stack), rate limiting di ASP.NET Core, CI/CD GitHub Actions, Redis, atau deploy cloud jika masih ada waktu.
+Rekam Video Demo (5–10 menit):
+Tunjukkan login sebagai ADMIN (kelola film/studio/jadwal) dan USER (cek pembatasan akses).
+Tunjukkan alur utama penonton (pilih jadwal -> pilih kursi -> bayar -> lihat tiket).
+Tunjukkan kasus khusus (buka 2 browser/tab berbeda pesan kursi sama, atau jalankan dotnet test + tunjukkan countdown 10 menit / auto-release).
+Verifikasi Sebelum Kumpul (Krusial!):
+Pastikan tidak ada secret/password di riwayat Git, lalu push commit terakhir sebelum deadline.
+Buat file ZIP berisi kode persis commit terakhir + file konfigurasi secret (appsettings.Development.json / .env) yang tidak di-commit.
+Extract ZIP ke folder baru dan jalankan dari nol mengikuti README.md (termasuk dotnet test) untuk memastikan panitia pasti bisa menjalankannya.
+Siapkan 6 item pengumpulan: (1) Nama, NIM, Tema A; (2) Link repo Git (public); (3) File ZIP; (4) PDF Arsitektur + Rencana Kerja; (5) Video demo 5–10 menit (link public); (6) Link deploy (jika mengerjakan bonus).
+
+Kalau nanti kamu sudah siap mulai eksekusi dari Tahap 1, tinggal bilang saja tahap mana yang mau dikerjakan duluan.
