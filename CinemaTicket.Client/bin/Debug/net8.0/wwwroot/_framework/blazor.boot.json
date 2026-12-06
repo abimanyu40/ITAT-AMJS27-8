@@ -1,15 +1,15 @@
 {
   "mainAssemblyName": "CinemaTicket.Client",
   "resources": {
-    "hash": "sha256-2LNhrzeb5IF1VgN0fWWY1nNxPHOloD8s+bjzgq5DHBM=",
+    "hash": "sha256-YhJ3OvYm6y+zk5gMSKgqIua1OLmQ963SFenuirtRrt8=",
     "jsModuleNative": {
-      "dotnet.native.8.0.14.8qn4cnjtqv.js": "sha256-DTUQS6Jc6BNnS7sYYezFfaUKVmQq0/lanhQuJfygH/k="
+      "dotnet.native.8.0.32.oqwnfpluyx.js": "sha256-6mDkQm8wcqsePLieS1uDjmZJGTlxyzuaoKrjt7Rlztk="
     },
     "jsModuleRuntime": {
-      "dotnet.runtime.8.0.14.txdtt5ln5m.js": "sha256-44Vu7OSX4JP89eoc3oTYbYfC5C7USoIWuCw1W9IG6N4="
+      "dotnet.runtime.8.0.32.8enz6y7ft6.js": "sha256-/ufyjqAhbAZHrYxFtFKyyZx5KOM7Nxnmq4cZrWMYk8I="
     },
     "wasmNative": {
-      "dotnet.native.wasm": "sha256-mICh/Z0HwmHNDnkBnBbRTyDkRYBu3OBkhmuy2F7aUSU="
+      "dotnet.native.wasm": "sha256-qR9kvxpEvxj7TYOpJNt6rsgTn3ir9q+4nBKQBSHAgNM="
     },
     "icu": {
       "icudt_CJK.dat": "sha256-SZLtQnRc0JkwqHab0VUVP7T3uBPSeYzxzDnpxPpUnHk=",
@@ -208,10 +208,10 @@
       "mscorlib.wasm": "sha256-8L4O6tiH48gEZfzf0Y84J01S+3eEG59Bo5bfpH2H+9Y=",
       "netstandard.wasm": "sha256-sEvS/ZjfGhf1dLglmk72ysM50loOygjujJ/J5OhFLEw=",
       "System.Private.CoreLib.wasm": "sha256-BhHYDTpkph+YJOQuAlv6aSrvjTVX0WLTIDBXecinFXo=",
-      "CinemaTicket.Client.wasm": "sha256-FqApWmoNy+vCXOqGYntk1gTtAF6o+3zk8vDgRQvwUFE="
+      "CinemaTicket.Client.wasm": "sha256-rTKd6j7MpVQmuQ851S+SQymGTFJ3sdM/qKNYz/+hKy4="
     },
     "pdb": {
-      "CinemaTicket.Client.pdb": "sha256-t7hyr5kHUv3Ri57CQVTXv0jAgSF7V7VpCdtvy3wEz7Q="
+      "CinemaTicket.Client.pdb": "sha256-y0eXfw8o07aB1kRbN0fJ1+JibemmfJfCnso+xnzWy+k="
     }
   },
   "cacheBootResources": true,

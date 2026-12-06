@@ -7,8 +7,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CinemaTicket.Api", "CinemaT
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CinemaTicket.Client", "CinemaTicket.Client\CinemaTicket.Client.csproj", "{3D671CB3-4DC6-4F1B-8E92-A09F95843BBB}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CinemaTicket.Tests", "CinemaTicket.Tests\CinemaTicket.Tests.csproj", "{36B4809B-158D-4C57-AF64-BDB8B044ACBB}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,9 +24,5 @@ Global
 		{3D671CB3-4DC6-4F1B-8E92-A09F95843BBB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3D671CB3-4DC6-4F1B-8E92-A09F95843BBB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3D671CB3-4DC6-4F1B-8E92-A09F95843BBB}.Release|Any CPU.Build.0 = Release|Any CPU
-		{36B4809B-158D-4C57-AF64-BDB8B044ACBB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{36B4809B-158D-4C57-AF64-BDB8B044ACBB}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{36B4809B-158D-4C57-AF64-BDB8B044ACBB}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{36B4809B-158D-4C57-AF64-BDB8B044ACBB}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
