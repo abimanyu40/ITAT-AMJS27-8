@@ -200,9 +200,9 @@ erDiagram
 
     USERS {
         uuid id PK
-        varchar name
+        varchar username UK
         varchar email UK
-        varchar password_hash
+        varchar pass_hash
         varchar role "ADMIN | USER"
         timestamptz created_at
     }
@@ -219,7 +219,7 @@ erDiagram
 
     STUDIOS {
         uuid id PK
-        varchar name UK
+        varchar name
         int total_rows
         int seats_per_row
         timestamptz created_at
@@ -280,15 +280,15 @@ erDiagram
    WHERE status IN ('HELD', 'BOOKED');
    ```
    Index ini menjamin pada level engine PostgreSQL bahwa satu pasangan `(showtime_id, seat_id)` tidak pernah bisa memiliki lebih dari satu baris berstatus `HELD` atau `BOOKED` pada saat yang bersamaan. Namun ketika booking kadaluarsa atau dibatalkan, status berubah menjadi `RELEASED` sehingga kursi yang sama dapat dipesan kembali di masa depan tanpa menghapus riwayat transaksi.
-2. **Unique Seat Code per Studio (`seats`):** `UNIQUE (studio_id, seat_code)`.
+2. **Unique Seat per Studio (`seats`) & Unique User/Ticket:** `UNIQUE (studio_id, row_label, seat_number)` pada `seats`, `UNIQUE (email)` & `UNIQUE (username)` pada `users`, serta `UNIQUE (ticket_code)` pada `tickets`.
 3. **Index Pencarian Expired Hold (`bookings`):** `CREATE INDEX idx_bookings_pending_expires ON bookings (expires_at) WHERE status = 'PENDING';` agar cleanup query berjalan cepat.
 4. **Prevent Studio Overlap (`showtimes`):** Validasi jadwal studio agar dua film tidak bertabrakan pada rentang `start_time` dan `end_time` di `studio_id` yang sama.
 
-### 4.3 Rencana Seed Data Awal
-Sesuai ketentuan tugas, migration/seed script menyiapkan:
-- **1 Akun Admin:** `admin@bioskop.local` (role `ADMIN`).
-- **2 Akun Penonton:** `penonton1@bioskop.local` dan `penonton2@bioskop.local` (role `USER`) untuk demo & uji kursi rebutan.
-- **Data Contoh:** 2-3 Film, 2 Studio (misal Studio 1 dengan 5 baris x 8 kursi = 40 kursi, Studio 2 dengan 6 baris x 10 kursi = 60 kursi), dan beberapa jadwal tayang aktif.
+### 4.3 Seed Data Awal (`CinemaTicket.Api/Data/Seeder.sql`)
+Sesuai ketentuan tugas, migration (`dotnet ef`) menyiapkan struktur 8 tabel dan script SQL idempotent (`CinemaTicket.Api/Data/Seeder.sql` dengan ekstensi `pgcrypto` `crypt(..., gen_salt('bf', 11))` dan `ON CONFLICT DO NOTHING`) mengisi data awal:
+- **1 Akun Admin:** `admin` / `admin@bioskop.local` (role `ADMIN`).
+- **2 Akun Penonton:** `penonton1` / `penonton1@bioskop.local` dan `penonton2` / `penonton2@bioskop.local` (role `USER`) untuk demo & uji kursi rebutan.
+- **Data Contoh:** 2 Film (*Interstellar*, *The Dark Knight*), 2 Studio (`Studio 1` dengan 5 baris x 8 kursi = 40 kursi `A1..E8`, `Studio 2` dengan 6 baris x 10 kursi = 60 kursi `A1..F10` yang di-generate via `generate_series`), dan 2 jadwal tayang aktif.
 
 ---
 
@@ -378,10 +378,10 @@ Seluruh aplikasi dibangun dalam **satu ekosistem C# (.NET 8) + PostgreSQL**, den
 | :--- | :--- | :--- |
 | **Frontend** | **Blazor WebAssembly (.NET 8)** | Memakai bahasa C# yang sama dengan backend (bisa berbagi class DTO/model tanpa harus berpindah ke JavaScript). Berjalan sebagai aplikasi SPA terpisah di browser yang berkomunikasi ke backend via REST API (`HttpClient` + JSON), serta mudah membangun grid denah kursi dan countdown timer 10 menit. |
 | **Backend** | **ASP.NET Core Web API (.NET 8)** | C# *strongly-typed* meminimalkan bug tipe data, performa tinggi untuk menangani banyak request bersamaan, dan fitur penting sudah bawaan: RBAC tinggal pakai atribut `[Authorize(Roles = "ADMIN")]`, validasi DTO otomatis, serta `BackgroundService` bawaan untuk membersihkan kursi kadaluarsa 10 menit. |
-| **Database** | **PostgreSQL** | Wajib dipilih untuk kasus kursi rebutan karena mendukung transaksi **ACID**, **Row-Level Locking (`SELECT ... FOR UPDATE`)**, dan **Partial Unique Index** sehingga anti double-booking langsung terjamin di level database. |
-| **Akses Database** | **EF Core (`Npgsql`)** | Memudahkan pembuatan tabel (Migration) dan Seed Data lewat CLI (`dotnet ef`), sekaligus mendukung eksekusi raw SQL `SELECT ... FOR UPDATE` secara eksplisit di dalam `BeginTransactionAsync()`. |
+| **Database** | **PostgreSQL 19** | Wajib dipilih untuk kasus kursi rebutan karena mendukung transaksi **ACID**, **Row-Level Locking (`SELECT ... FOR UPDATE`)**, dan **Partial Unique Index** sehingga anti double-booking langsung terjamin di level database. |
+| **Akses Database** | **EF Core (`Npgsql`)** | Memudahkan pembuatan tabel (Migration lewat `CinemaDbContext` & `dotnet ef`), mendukung eksekusi raw SQL `SELECT ... FOR UPDATE` secara eksplisit di dalam `BeginTransactionAsync()`, dan dilengkapi script SQL `Data/Seeder.sql` (`pgcrypto`) untuk seed data awal secara idempotent. |
 | **Autentikasi** | **JWT Bearer + `BCrypt.Net`** | Standar simpel bawaan ASP.NET Core untuk autentikasi berbasis role (`ADMIN` & `USER`) dan enkripsi password agar aman. |
-| **Testing** | **xUnit + `WebApplicationFactory`** | Standar testing di ekosistem .NET yang mudah dipakai untuk mengirim 2 request paralel secara bersamaan (`Task.WhenAll`) guna membuktikan kasus khusus kursi rebutan. |
+| **Testing** | **Script Uji Concurrency (`scripts/test-concurrency.ps1`)** | Mengirim 2 HTTP request paralel secara bersamaan langsung ke Backend API dan PostgreSQL nyata tanpa project test terpisah — ringkas, realistis, dan mudah dijalankan ulang oleh panitia untuk membuktikan kasus khusus kursi rebutan. |
 | **Dokumentasi API** | **Swagger (Swashbuckle)** | Sudah menjadi bawaan template ASP.NET Core Web API, langsung menghasilkan UI interaktif sehingga endpoint mudah diuji oleh panitia tanpa perlu setup alat tambahan. |
 
 ---
@@ -412,16 +412,16 @@ Untuk memastikan tidak ada celah *race condition* dan mekanisme penahanan 10 men
    - **Background Cleanup Job:** Scheduler berjalan tiap 1 menit untuk membersihkan booking kadaluarsa yang tidak tersentuh oleh request user agar data tetap rapi.
    - **Validasi Pembayaran:** Saat `POST /api/bookings/:id/pay` dipanggil, transaksi mengunci baris booking dan memverifikasi `status === 'PENDING'` dan `expires_at > NOW()`. Jika sudah melewati 10 menit, backend mengubah statusnya menjadi `EXPIRED`, melepas kursi, dan mengembalikan `410 Gone` (*"Waktu pemesanan 10 menit telah habis"*).
 
-### 7.2 Cara Membuktikan Solusi Benar (Automated Concurrency Test)
-Untuk membuktikan solusi bekerja sesuai syarat soal, dibuat automated integration test menggunakan **xUnit + `WebApplicationFactory`**:
-1. Seed 1 jadwal tayang dengan kursi `C5` dalam status `AVAILABLE`.
-2. Siapkan 2 token JWT berbeda (`Penonton 1` dan `Penonton 2`).
-3. Eksekusi dua HTTP request `POST /api/bookings` secara **simultan** menggunakan `Task.WhenAll(reqPenonton1, reqPenonton2)` untuk `showtimeId` dan `seatId` (`C5`) yang sama.
-4. **Assertion yang wajib lolos:**
+### 7.2 Cara Membuktikan Solusi Benar (Script Uji Concurrency)
+Untuk membuktikan solusi bekerja sesuai syarat soal terhadap Backend API dan PostgreSQL nyata, disiapkan **Script Uji Concurrency (`scripts/test-concurrency.ps1`)**:
+1. Pastikan jadwal tayang dari seed data tersedia dengan kursi target (misal `C5`) dalam status `AVAILABLE`.
+2. Script melakukan login sebagai `penonton1@bioskop.local` dan `penonton2@bioskop.local` untuk mendapatkan 2 token JWT berbeda.
+3. Eksekusi dua HTTP request `POST /api/bookings` secara **simultan/paralel** (`Start-Job` / async parallel requests) untuk `showtime_id` dan `seat_id` (`C5`) yang sama.
+4. **Verifikasi yang wajib lolos:**
    - Tepat **1** response mengembalikan status `201 Created`.
    - Tepat **1** response mengembalikan status `409 Conflict` dengan kode error `SEAT_ALREADY_TAKEN`.
-   - Query ke database memastikan hanya ada **1** baris aktif (`HELD`) di `booking_seats` untuk `(showtimeId, C5)`.
-5. Test tambahan untuk skenario **10 menit expired**: memundurkan `expires_at` ke masa lalu (atau memakai clock mock), lalu memverifikasi request bayar mengembalikan `410 Gone` dan penonton lain berhasil memesan kursi `C5` tersebut kembali.
+   - Di database PostgreSQL hanya ada **1** baris aktif (`HELD`) di `booking_seats` untuk `(showtime_id, C5)`.
+5. Pengujian tambahan pada script/alur verifikasi: skenario **10 menit expired** (ketika `expires_at` sudah terlewati, request bayar `POST /api/bookings/:id/pay` mengembalikan `410 Gone` dan penonton lain berhasil memesan kursi `C5` kembali) serta skenario **RBAC** (token `USER` memanggil endpoint `/api/admin/*` ditolak `403 Forbidden`).
 
 ---
 

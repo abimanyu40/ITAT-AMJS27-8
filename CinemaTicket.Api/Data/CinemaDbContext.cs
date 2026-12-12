@@ -22,14 +22,12 @@ public class CinemaDbContext(DbContextOptions<CinemaDbContext> options) : DbCont
         modelBuilder.Entity<Seat>().HasIndex(s => new { s.studio_id, s.row_label, s.seat_number }).IsUnique();
         modelBuilder.Entity<Ticket>().HasIndex(t => t.ticket_code).IsUnique();
 
-         // Anti double-booking
         modelBuilder.Entity<BookingSeat>()
             .HasIndex(x => new { x.showtime_id, x.seat_id })
             .HasDatabaseName("uq_active_showtime_seat")
             .IsUnique()
             .HasFilter("status IN ('HELD', 'BOOKED')");
 
-        // Index cepat untuk cek booking kadaluarsa 10 menit
         modelBuilder.Entity<Booking>()
             .HasIndex(x => x.expires_at)
             .HasDatabaseName("idx_bookings_pending_expires")

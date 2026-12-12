@@ -27,3 +27,8 @@ Package Testing
 cd CinemaTicket.Tests
 dotnet add package Microsoft.AspNetCore.Mvc.Testing --version 8.0.*
 cd ..
+
+dotnet ef database drop --force --project CinemaTicket.Api
+dotnet ef migrations remove --project CinemaTicket.Api
+dotnet ef migrations add InitialCreate --project CinemaTicket.Api
+dotnet ef database update --project CinemaTicket.Api
