@@ -1,0 +1,41 @@
+﻿namespace CinemaTicket.Client.Models;
+
+// Bentuk response backend: { success, message, data } atau { success:false, error:{code,message} }
+public class ApiEnvelope<T>
+{
+    public bool Success { get; set; }
+    public string? Message { get; set; }
+    public T? Data { get; set; }
+    public ApiErrorBody? Error { get; set; }
+}
+public class ApiErrorBody { public string Code { get; set; } = ""; public string Message { get; set; } = ""; }
+
+// Hasil "matang" yang dipakai halaman: sukses/gagal + pesan siap tampil
+public class ApiResult<T>
+{
+    public bool Ok { get; set; }
+    public T? Data { get; set; }
+    public string? Message { get; set; }
+    public int StatusCode { get; set; }
+    public string? ErrorCode { get; set; }
+    public string? Error { get; set; }
+}
+
+// ===== Auth =====
+public class LoginRequest { public string Email { get; set; } = ""; public string Password { get; set; } = ""; }
+public class RegisterRequest { public string Username { get; set; } = ""; public string Email { get; set; } = ""; public string Password { get; set; } = ""; }
+public class UserProfile
+{
+    public Guid Id { get; set; }
+    public string Username { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Role { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+}
+public class LoginResponse
+{
+    public string AccessToken { get; set; } = "";
+    public string TokenType { get; set; } = "Bearer";
+    public DateTime ExpiresAt { get; set; }
+    public UserProfile User { get; set; } = null!;
+}
