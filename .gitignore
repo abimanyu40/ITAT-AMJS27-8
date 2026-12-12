@@ -15,6 +15,7 @@ out/
 **/appsettings.Development.json
 **/appsettings.Local.json
 **/appsettings.Production.json
+step_by_step.txt
 
 # OS
 .DS_Store
