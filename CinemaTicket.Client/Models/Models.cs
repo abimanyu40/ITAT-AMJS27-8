@@ -91,3 +91,58 @@ public class ShowtimeRequest
     public DateTime? EndTime { get; set; }
     public int Price { get; set; }
 }
+
+// ===== Penonton (sesuai backend: DTOs/BookingDtos.cs) =====
+public class SeatDto
+{
+    public Guid Id { get; set; }
+    public string RowLabel { get; set; } = "";
+    public int SeatNumber { get; set; }
+    public string SeatCode { get; set; } = "";
+    public string Status { get; set; } = "AVAILABLE";   // AVAILABLE | HELD | BOOKED
+}
+public class ShowtimeSeatsDto
+{
+    public Guid ShowtimeId { get; set; }
+    public Guid MovieId { get; set; }
+    public string MovieTitle { get; set; } = "";
+    public Guid StudioId { get; set; }
+    public string StudioName { get; set; } = "";
+    public int TotalRows { get; set; }
+    public int SeatsPerRow { get; set; }
+    public DateTime StartTime { get; set; }
+    public DateTime EndTime { get; set; }
+    public int Price { get; set; }
+    public List<SeatDto> Seats { get; set; } = new();
+}
+public class BookingRequest
+{
+    public Guid ShowtimeId { get; set; }
+    public List<Guid> SeatIds { get; set; } = new();
+}
+public class BookingDto
+{
+    public Guid BookingId { get; set; }
+    public Guid ShowtimeId { get; set; }
+    public string MovieTitle { get; set; } = "";
+    public string StudioName { get; set; } = "";
+    public DateTime StartTime { get; set; }
+    public string Status { get; set; } = "";        // PENDING | CONFIRMED | EXPIRED | CANCELLED
+    public int TotalPrice { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public List<string> Seats { get; set; } = new();
+}
+public class TicketDto
+{
+    public Guid Id { get; set; }
+    public Guid BookingId { get; set; }
+    public string TicketCode { get; set; } = "";
+    public string MovieTitle { get; set; } = "";
+    public string StudioName { get; set; } = "";
+    public DateTime StartTime { get; set; }
+    public DateTime EndTime { get; set; }
+    public int TotalPrice { get; set; }
+    public List<string> Seats { get; set; } = new();
+    public DateTime IssuedAt { get; set; }
+}
