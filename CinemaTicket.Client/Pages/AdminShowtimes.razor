@@ -34,7 +34,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label">Mulai</label>
-                <input type="datetime-local" class="form-control" @bind="form.StartTime" @bind:format="yyyy-MM-ddTHH:mm" />
+                <input type="datetime-local" class="form-control" value="@startText" @onchange="OnStartChanged" />
             </div>
             <div class="col-md-2">
                 <label class="form-label">Harga (Rp)</label>
@@ -79,11 +79,15 @@
     private List<MovieDto> movies = new();
     private List<StudioDto> studios = new();
     private ShowtimeRequest form = NewForm();
+    private string startText = DefaultStart();   // teks mentah dari input tanggal+jam
     private Guid? editId;
     private string? error, ok;
     private bool busy;
 
-    private static ShowtimeRequest NewForm() => new() { StartTime = DateTime.Today.AddDays(1).AddHours(12), Price = 50000 };
+    private static ShowtimeRequest NewForm() => new() { Price = 50000 };
+
+    private static string DefaultStart() =>
+        DateTime.Today.AddDays(1).AddHours(12).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     protected override async Task LoadAsync()
     {
@@ -98,23 +102,38 @@
         showtimes = t.Data ?? new();
     }
 
+    private void OnStartChanged(ChangeEventArgs e)
+    {
+        var v = e.Value?.ToString();
+        if (!string.IsNullOrWhiteSpace(v)) startText = v;   // abaikan nilai kosong/setengah jadi
+    }
+
     private void Edit(ShowtimeDto s)
     {
         editId = s.Id; error = null; ok = null;
-        form = new ShowtimeRequest { MovieId = s.MovieId, StudioId = s.StudioId, StartTime = Fmt.Utc(s.StartTime).ToLocalTime(), Price = s.Price };
+        form = new ShowtimeRequest { MovieId = s.MovieId, StudioId = s.StudioId, Price = s.Price };
+        startText = Fmt.Utc(s.StartTime).ToLocalTime().ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    private void Reset() { editId = null; form = NewForm(); }
+    private void Reset() { editId = null; form = NewForm(); startText = DefaultStart(); }
 
     private async Task Save()
     {
-        busy = true; error = null; ok = null;
+        error = null; ok = null;
+        if (!DateTime.TryParse(startText, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var start))
+        {
+            error = "Tanggal dan jam mulai belum lengkap.";
+            return;
+        }
+
+        busy = true;
         // input datetime-local = waktu lokal user -> kirim sebagai UTC
         var body = new ShowtimeRequest
         {
             MovieId = form.MovieId,
             StudioId = form.StudioId,
-            StartTime = DateTime.SpecifyKind(form.StartTime, DateTimeKind.Local).ToUniversalTime(),
+            StartTime = DateTime.SpecifyKind(start, DateTimeKind.Local).ToUniversalTime(),
             Price = form.Price
         };
         var r = editId is null
