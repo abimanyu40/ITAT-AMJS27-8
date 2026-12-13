@@ -33,6 +33,8 @@ builder.Services.AddDbContext<CinemaDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IBookingExpirationService, BookingExpirationService>();
+builder.Services.AddHostedService<ExpiredBookingCleanupService>();
 
 // CORS Blazor WebAssembly di CinemaTicket.Client
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
@@ -138,7 +140,6 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// Pipeline (urutan wajib: Exception -> Swagger -> CORS -> Auth -> Authz -> Controllers)
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
 if (app.Environment.IsDevelopment())

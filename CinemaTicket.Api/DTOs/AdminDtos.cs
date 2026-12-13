@@ -68,9 +68,8 @@ public class ShowtimeRequest
     public Guid StudioId { get; set; }
 
     [Required(ErrorMessage = "StartTime wajib diisi.")]
-    public DateTime StartTime { get; set; }
+    public DateTime? StartTime { get; set; }
 
-    // Opsional: jika dikosongkan, otomatis dihitung StartTime + durasi film
     public DateTime? EndTime { get; set; }
 
     [Range(1000, 10000000, ErrorMessage = "Harga tiket minimal 1000.")]

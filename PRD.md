@@ -308,12 +308,15 @@ Semua endpoint mengembalikan format JSON terstandar (`{ success, data, message }
 
 | Method | Endpoint | Akses | Deskripsi | Status Code |
 | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/admin/movies` | `ADMIN` | Mengambil daftar seluruh film | `200`, `403` |
 | `POST` | `/api/admin/movies` | `ADMIN` | Menambah film baru | `201`, `400`, `403` |
 | `PUT` | `/api/admin/movies/:id` | `ADMIN` | Memperbarui data film | `200`, `400`, `403`, `404` |
 | `DELETE` | `/api/admin/movies/:id` | `ADMIN` | Menghapus film | `200`, `403`, `404`, `409` |
+| `GET` | `/api/admin/studios` | `ADMIN` | Mengambil daftar seluruh studio beserta total kursi | `200`, `403` |
 | `POST` | `/api/admin/studios` | `ADMIN` | Membuat studio & auto-generate kursi (`A1..`) | `201`, `400`, `403`, `409` |
 | `PUT` | `/api/admin/studios/:id` | `ADMIN` | Memperbarui nama/konfigurasi studio | `200`, `400`, `403`, `404` |
 | `DELETE` | `/api/admin/studios/:id` | `ADMIN` | Menghapus studio | `200`, `403`, `404`, `409` |
+| `GET` | `/api/admin/showtimes` | `ADMIN` | Mengambil daftar seluruh jadwal tayang | `200`, `403` |
 | `POST` | `/api/admin/showtimes` | `ADMIN` | Membuat jadwal tayang film di studio | `201`, `400`, `403`, `409` |
 | `PUT` | `/api/admin/showtimes/:id` | `ADMIN` | Memperbarui jadwal tayang | `200`, `400`, `403`, `404` |
 | `DELETE` | `/api/admin/showtimes/:id` | `ADMIN` | Menghapus jadwal tayang | `200`, `403`, `404`, `409` |
@@ -349,9 +352,14 @@ Semua endpoint mengembalikan format JSON terstandar (`{ success, data, message }
   "message": "Kursi berhasil ditahan selama 10 menit. Segera selesaikan pembayaran.",
   "data": {
     "bookingId": "9f11c3a4-8812-4c9a-9012-abcdef123456",
+    "showtimeId": "6b8e3d80-2a7e-4e92-8b9f-7b2a9d114001",
+    "movieTitle": "Interstellar",
+    "studioName": "Studio 1",
+    "startTime": "2026-12-01T13:00:00.000Z",
     "status": "PENDING",
     "totalPrice": 50000,
     "expiresAt": "2026-12-01T12:10:00.000Z",
+    "paidAt": null,
     "seats": ["C5"]
   }
 }
@@ -381,7 +389,7 @@ Seluruh aplikasi dibangun dalam **satu ekosistem C# (.NET 8) + PostgreSQL**, den
 | **Database** | **PostgreSQL 19** | Wajib dipilih untuk kasus kursi rebutan karena mendukung transaksi **ACID**, **Row-Level Locking (`SELECT ... FOR UPDATE`)**, dan **Partial Unique Index** sehingga anti double-booking langsung terjamin di level database. |
 | **Akses Database** | **EF Core (`Npgsql`)** | Memudahkan pembuatan tabel (Migration lewat `CinemaDbContext` & `dotnet ef`), mendukung eksekusi raw SQL `SELECT ... FOR UPDATE` secara eksplisit di dalam `BeginTransactionAsync()`, dan dilengkapi script SQL `Data/Seeder.sql` (`pgcrypto`) untuk seed data awal secara idempotent. |
 | **Autentikasi** | **JWT Bearer + `BCrypt.Net`** | Standar simpel bawaan ASP.NET Core untuk autentikasi berbasis role (`ADMIN` & `USER`) dan enkripsi password agar aman. |
-| **Testing** | **Script Uji Concurrency (`scripts/test-concurrency.ps1`)** | Mengirim 2 HTTP request paralel secara bersamaan langsung ke Backend API dan PostgreSQL nyata tanpa project test terpisah — ringkas, realistis, dan mudah dijalankan ulang oleh panitia untuk membuktikan kasus khusus kursi rebutan. |
+| **Testing** | **Script Uji Concurrency (`Script/test-concurrency.ps1`)** | Mengirim 2 HTTP request paralel secara bersamaan langsung ke Backend API dan PostgreSQL nyata tanpa project test terpisah — ringkas, realistis, dan mudah dijalankan ulang oleh panitia untuk membuktikan kasus khusus kursi rebutan. |
 | **Dokumentasi API** | **Swagger (Swashbuckle)** | Sudah menjadi bawaan template ASP.NET Core Web API, langsung menghasilkan UI interaktif sehingga endpoint mudah diuji oleh panitia tanpa perlu setup alat tambahan. |
 
 ---
@@ -413,7 +421,7 @@ Untuk memastikan tidak ada celah *race condition* dan mekanisme penahanan 10 men
    - **Validasi Pembayaran:** Saat `POST /api/bookings/:id/pay` dipanggil, transaksi mengunci baris booking dan memverifikasi `status === 'PENDING'` dan `expires_at > NOW()`. Jika sudah melewati 10 menit, backend mengubah statusnya menjadi `EXPIRED`, melepas kursi, dan mengembalikan `410 Gone` (*"Waktu pemesanan 10 menit telah habis"*).
 
 ### 7.2 Cara Membuktikan Solusi Benar (Script Uji Concurrency)
-Untuk membuktikan solusi bekerja sesuai syarat soal terhadap Backend API dan PostgreSQL nyata, disiapkan **Script Uji Concurrency (`scripts/test-concurrency.ps1`)**:
+Untuk membuktikan solusi bekerja sesuai syarat soal terhadap Backend API dan PostgreSQL nyata, disiapkan **Script Uji Concurrency (`Script/test-concurrency.ps1`)**:
 1. Pastikan jadwal tayang dari seed data tersedia dengan kursi target (misal `C5`) dalam status `AVAILABLE`.
 2. Script melakukan login sebagai `penonton1@bioskop.local` dan `penonton2@bioskop.local` untuk mendapatkan 2 token JWT berbeda.
 3. Eksekusi dua HTTP request `POST /api/bookings` secara **simultan/paralel** (`Start-Job` / async parallel requests) untuk `showtime_id` dan `seat_id` (`C5`) yang sama.
