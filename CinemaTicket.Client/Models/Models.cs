@@ -39,3 +39,55 @@ public class LoginResponse
     public DateTime ExpiresAt { get; set; }
     public UserProfile User { get; set; } = null!;
 }
+
+// ===== Admin (endpoint sudah ada di backend) =====
+public class MovieDto
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public int DurationMinutes { get; set; }
+    public string Genre { get; set; } = "";
+    public string PosterUrl { get; set; } = "";
+}
+public class MovieRequest
+{
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public int DurationMinutes { get; set; }
+    public string Genre { get; set; } = "";
+    public string PosterUrl { get; set; } = "";
+}
+public class StudioDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public int TotalRows { get; set; }
+    public int SeatsPerRow { get; set; }
+    public int TotalSeats { get; set; }
+}
+public class StudioRequest
+{
+    public string Name { get; set; } = "";
+    public int TotalRows { get; set; }
+    public int SeatsPerRow { get; set; }
+}
+public class ShowtimeDto
+{
+    public Guid Id { get; set; }
+    public Guid MovieId { get; set; }
+    public string MovieTitle { get; set; } = "";
+    public Guid StudioId { get; set; }
+    public string StudioName { get; set; } = "";
+    public DateTime StartTime { get; set; }
+    public DateTime EndTime { get; set; }
+    public int Price { get; set; }
+}
+public class ShowtimeRequest
+{
+    public Guid MovieId { get; set; }
+    public Guid StudioId { get; set; }
+    public DateTime StartTime { get; set; }
+    public DateTime? EndTime { get; set; }
+    public int Price { get; set; }
+}
