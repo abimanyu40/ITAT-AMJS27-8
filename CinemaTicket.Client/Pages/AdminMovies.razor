@@ -1,0 +1,95 @@
+﻿@page "/admin/movies"
+@inherits GuardedPage
+
+<PageTitle>Kelola Film</PageTitle>
+
+@if (Allowed)
+{
+    <h1>Kelola Film</h1>
+    <Alert Message="@error" Type="danger" />
+    <Alert Message="@ok" Type="success" />
+
+    <div class="card p-3 mb-4">
+        <h5>@(editId is null ? "Tambah Film" : "Edit Film")</h5>
+        <div class="row g-2">
+            <div class="col-md-6"><label class="form-label">Judul</label><input class="form-control" @bind="form.Title" /></div>
+            <div class="col-md-3"><label class="form-label">Genre</label><input class="form-control" @bind="form.Genre" /></div>
+            <div class="col-md-3"><label class="form-label">Durasi (menit)</label><input type="number" class="form-control" @bind="form.DurationMinutes" /></div>
+            <div class="col-md-12"><label class="form-label">Deskripsi</label><textarea class="form-control" rows="2" @bind="form.Description"></textarea></div>
+            <div class="col-md-12"><label class="form-label">URL Poster</label><input class="form-control" @bind="form.PosterUrl" /></div>
+        </div>
+        <div class="mt-3">
+            <button class="btn btn-primary" @onclick="Save" disabled="@busy">Simpan</button>
+            @if (editId is not null)
+            {
+                <button class="btn btn-link" @onclick="Reset">Batal edit</button>
+            }
+        </div>
+    </div>
+
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Judul</th><th>Genre</th><th>Durasi</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var m in movies)
+            {
+                <tr>
+                    <td>@m.Title</td>
+                    <td>@m.Genre</td>
+                    <td>@m.DurationMinutes menit</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => Edit(m)">Edit</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(m)">Hapus</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    protected override string? RequiredRole => "ADMIN";
+
+    private List<MovieDto> movies = new();
+    private MovieRequest form = new();
+    private Guid? editId;
+    private string? error, ok;
+    private bool busy;
+
+    protected override async Task LoadAsync()
+    {
+        var r = await Api.GetAsync<List<MovieDto>>("api/admin/movies");
+        if (!r.Ok) { error = r.Error; return; }
+        movies = r.Data ?? new();
+    }
+
+    private void Edit(MovieDto m)
+    {
+        editId = m.Id; error = null; ok = null;
+        form = new MovieRequest { Title = m.Title, Description = m.Description, DurationMinutes = m.DurationMinutes, Genre = m.Genre, PosterUrl = m.PosterUrl };
+    }
+
+    private void Reset() { editId = null; form = new(); }
+
+    private async Task Save()
+    {
+        busy = true; error = null; ok = null;
+        var r = editId is null
+            ? await Api.PostAsync<MovieDto>("api/admin/movies", form)
+            : await Api.PutAsync<MovieDto>($"api/admin/movies/{editId}", form);
+        busy = false;
+        if (!r.Ok) { error = r.Error; return; }
+        ok = r.Message ?? "Film tersimpan.";
+        Reset();
+        await LoadAsync();
+    }
+
+    private async Task Delete(MovieDto m)
+    {
+        if (!await Js.InvokeAsync<bool>("confirm", $"Hapus film '{m.Title}'?")) return;
+        error = null; ok = null;
+        var r = await Api.DeleteAsync($"api/admin/movies/{m.Id}");
+        if (!r.Ok) { error = r.Error; return; }
+        ok = "Film dihapus.";
+        await LoadAsync();
+    }
+}
