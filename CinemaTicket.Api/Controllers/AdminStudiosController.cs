@@ -79,9 +79,15 @@ public class AdminStudiosController(CinemaDbContext db) : ControllerBase
             var hasShowtimes = await db.showtimes.AnyAsync(s => s.studio_id == id);
             if (hasShowtimes)
                 return Conflict(ApiResponse.Fail("STUDIO_IN_USE", "Layout kursi tidak dapat diubah karena studio sudah memiliki jadwal tayang."));
+        }
 
+        await using var tx = await db.Database.BeginTransactionAsync();
+
+        if (layoutChanged)
+        {
             var oldSeats = await db.seats.Where(s => s.studio_id == id).ToListAsync();
             db.seats.RemoveRange(oldSeats);
+            await db.SaveChangesAsync();
 
             var newSeats = GenerateSeats(studio.id, request.TotalRows, request.SeatsPerRow, DateTime.UtcNow);
             db.seats.AddRange(newSeats);
@@ -92,6 +98,7 @@ public class AdminStudiosController(CinemaDbContext db) : ControllerBase
         studio.seats_per_row = request.SeatsPerRow;
 
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         return Ok(ApiResponse.Ok(ToDto(studio), "Studio berhasil diperbarui."));
     }
