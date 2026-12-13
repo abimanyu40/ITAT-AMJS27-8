@@ -1,0 +1,158 @@
+﻿@page "/admin/showtimes"
+@inherits GuardedPage
+
+<PageTitle>Kelola Jadwal</PageTitle>
+
+@if (Allowed)
+{
+    <h1>Kelola Jadwal Tayang</h1>
+    <Alert Message="@error" Type="danger" />
+    <Alert Message="@ok" Type="success" />
+
+    <div class="card p-3 mb-4">
+        <h5>@(editId is null ? "Tambah Jadwal" : "Edit Jadwal")</h5>
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label class="form-label">Film</label>
+                <select class="form-select" @bind="form.MovieId">
+                    <option value="@Guid.Empty">-- pilih film --</option>
+                    @foreach (var m in movies)
+                    {
+                        <option value="@m.Id">@m.Title</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Studio</label>
+                <select class="form-select" @bind="form.StudioId">
+                    <option value="@Guid.Empty">-- pilih studio --</option>
+                    @foreach (var s in studios)
+                    {
+                        <option value="@s.Id">@s.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Mulai</label>
+                <input type="datetime-local" class="form-control" value="@startText" @onchange="OnStartChanged" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Harga (Rp)</label>
+                <input type="number" class="form-control" @bind="form.Price" />
+            </div>
+        </div>
+        <div class="small text-muted mt-2">Jam selesai dihitung otomatis dari durasi film.</div>
+        <div class="mt-3">
+            <button class="btn btn-primary" @onclick="Save" disabled="@busy">Simpan</button>
+            @if (editId is not null)
+            {
+                <button class="btn btn-link" @onclick="Reset">Batal edit</button>
+            }
+        </div>
+    </div>
+
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Film</th><th>Studio</th><th>Mulai</th><th>Selesai</th><th>Harga</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var s in showtimes)
+            {
+                <tr>
+                    <td>@s.MovieTitle</td>
+                    <td>@s.StudioName</td>
+                    <td>@Fmt.Local(s.StartTime)</td>
+                    <td>@Fmt.Local(s.EndTime)</td>
+                    <td>@Fmt.Rp(s.Price)</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => Edit(s)">Edit</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(s)">Hapus</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    protected override string? RequiredRole => "ADMIN";
+
+    private List<ShowtimeDto> showtimes = new();
+    private List<MovieDto> movies = new();
+    private List<StudioDto> studios = new();
+    private ShowtimeRequest form = NewForm();
+    private string startText = DefaultStart();   // teks mentah dari input tanggal+jam
+    private Guid? editId;
+    private string? error, ok;
+    private bool busy;
+
+    private static ShowtimeRequest NewForm() => new() { Price = 50000 };
+
+    private static string DefaultStart() =>
+        DateTime.Today.AddDays(1).AddHours(12).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    protected override async Task LoadAsync()
+    {
+        var m = await Api.GetAsync<List<MovieDto>>("api/admin/movies");
+        var s = await Api.GetAsync<List<StudioDto>>("api/admin/studios");
+        var t = await Api.GetAsync<List<ShowtimeDto>>("api/admin/showtimes");
+        if (!m.Ok) { error = m.Error; return; }
+        if (!s.Ok) { error = s.Error; return; }
+        if (!t.Ok) { error = t.Error; return; }
+        movies = m.Data ?? new();
+        studios = s.Data ?? new();
+        showtimes = t.Data ?? new();
+    }
+
+    private void OnStartChanged(ChangeEventArgs e)
+    {
+        var v = e.Value?.ToString();
+        if (!string.IsNullOrWhiteSpace(v)) startText = v;   // abaikan nilai kosong/setengah jadi
+    }
+
+    private void Edit(ShowtimeDto s)
+    {
+        editId = s.Id; error = null; ok = null;
+        form = new ShowtimeRequest { MovieId = s.MovieId, StudioId = s.StudioId, Price = s.Price };
+        startText = Fmt.Utc(s.StartTime).ToLocalTime().ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private void Reset() { editId = null; form = NewForm(); startText = DefaultStart(); }
+
+    private async Task Save()
+    {
+        error = null; ok = null;
+        if (!DateTime.TryParse(startText, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var start))
+        {
+            error = "Tanggal dan jam mulai belum lengkap.";
+            return;
+        }
+
+        busy = true;
+        // input datetime-local = waktu lokal user -> kirim sebagai UTC
+        var body = new ShowtimeRequest
+        {
+            MovieId = form.MovieId,
+            StudioId = form.StudioId,
+            StartTime = DateTime.SpecifyKind(start, DateTimeKind.Local).ToUniversalTime(),
+            Price = form.Price
+        };
+        var r = editId is null
+            ? await Api.PostAsync<ShowtimeDto>("api/admin/showtimes", body)
+            : await Api.PutAsync<ShowtimeDto>($"api/admin/showtimes/{editId}", body);
+        busy = false;
+        if (!r.Ok) { error = r.Error; return; }   // mis. jadwal bentrok di studio yang sama
+        ok = r.Message ?? "Jadwal tersimpan.";
+        Reset();
+        await LoadAsync();
+    }
+
+    private async Task Delete(ShowtimeDto s)
+    {
+        if (!await Js.InvokeAsync<bool>("confirm", $"Hapus jadwal '{s.MovieTitle}' ini?")) return;
+        error = null; ok = null;
+        var r = await Api.DeleteAsync($"api/admin/showtimes/{s.Id}");
+        if (!r.Ok) { error = r.Error; return; }
+        ok = "Jadwal dihapus.";
+        await LoadAsync();
+    }
+}

@@ -1,4 +1,8 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthService Auth
+@inject NavigationManager Nav
+
 <div class="page">
     <div class="sidebar">
         <NavMenu />
@@ -6,7 +10,11 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+            @if (Auth.IsLoggedIn)
+            {
+                <span class="me-3">@Auth.User!.Username (@Auth.User.Role)</span>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="Logout">Logout</button>
+            }
         </div>
 
         <article class="content px-4">
@@ -14,3 +22,16 @@
         </article>
     </main>
 </div>
+
+@code {
+    protected override void OnInitialized() => Auth.Changed += OnChanged;
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task Logout()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("login");
+    }
+
+    public void Dispose() => Auth.Changed -= OnChanged;
+}
