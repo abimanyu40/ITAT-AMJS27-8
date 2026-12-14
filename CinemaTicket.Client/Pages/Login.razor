@@ -1,104 +1,40 @@
-@page "/login"
-@inject HttpClient Http
-@inject AuthSessionService Auth
+﻿@page "/login"
+@inject ApiClient Api
+@inject AuthService Auth
 @inject NavigationManager Nav
 
-<div class="max-w-md mx-auto mt-8">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
-        <div class="text-center mb-6">
-            <h1 class="text-2xl font-bold text-white">Masuk ke Akun</h1>
-            <p class="text-sm text-slate-400 mt-1">Pesan kursi bioskop real-time tanpa bentrok</p>
-        </div>
+<PageTitle>Login</PageTitle>
+<h1>Login</h1>
 
-        @if (!string.IsNullOrEmpty(ErrorMessage))
-        {
-            <div class="mb-4 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm">
-                @ErrorMessage
-            </div>
-        }
-
-        <div class="space-y-4">
-            <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Email</label>
-                <input @bind="Email" type="email" placeholder="penonton1@bioskop.local"
-                       class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-400" />
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Password</label>
-                <input @bind="Password" type="password" placeholder="••••••••"
-                       class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-400" />
-            </div>
-
-            <button @onclick="HandleLogin" disabled="@IsLoading"
-                    class="w-full py-2.5 rounded-xl font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-50 transition">
-                @(IsLoading ? "Memproses..." : "Masuk")
-            </button>
-        </div>
-
-        <div class="mt-6 pt-5 border-t border-slate-800">
-            <p class="text-xs text-slate-400 mb-2.5 text-center">Isi Cepat Akun Demo (Seed Data):</p>
-            <div class="grid grid-cols-3 gap-2 text-xs">
-                <button @onclick='() => FillDemo("admin@bioskop.local", "Admin123!")'
-                        class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 font-medium transition">
-                    Admin
-                </button>
-                <button @onclick='() => FillDemo("penonton1@bioskop.local", "User123!")'
-                        class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-medium transition">
-                    Penonton 1
-                </button>
-                <button @onclick='() => FillDemo("penonton2@bioskop.local", "User123!")'
-                        class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 font-medium transition">
-                    Penonton 2
-                </button>
-            </div>
-        </div>
-
-        <p class="mt-6 text-center text-sm text-slate-400">
-            Belum punya akun? <a href="/register" class="text-amber-400 hover:underline font-medium">Daftar sekarang</a>
-        </p>
+<div class="card p-3" style="max-width:420px">
+    <Alert Message="@error" Type="danger" />
+    <div class="mb-3">
+        <label class="form-label">Email</label>
+        <input class="form-control" type="email" @bind="email" />
     </div>
+    <div class="mb-3">
+        <label class="form-label">Password</label>
+        <input class="form-control" type="password" @bind="password" />
+    </div>
+    <button class="btn btn-primary" @onclick="Submit" disabled="@busy">@(busy ? "Memproses..." : "Login")</button>
+    <p class="mt-3 mb-1 small">Belum punya akun? <a href="register">Daftar</a></p>
+    <p class="small text-muted mb-0">Demo: admin@bioskop.local / Admin123! &middot; penonton1@bioskop.local / User123!</p>
 </div>
 
 @code {
-    private string Email = "";
-    private string Password = "";
-    private string? ErrorMessage;
-    private bool IsLoading;
+    private string email = "";
+    private string password = "";
+    private string? error;
+    private bool busy;
 
-    private void FillDemo(string email, string pass)
+    private async Task Submit()
     {
-        Email = email;
-        Password = pass;
-    }
+        busy = true; error = null;
+        var r = await Api.PostAsync<LoginResponse>("api/auth/login", new LoginRequest { Email = email, Password = password });
+        busy = false;
+        if (!r.Ok || r.Data is null) { error = r.Error; return; }
 
-    private async Task HandleLogin()
-    {
-        ErrorMessage = null;
-        IsLoading = true;
-
-        try
-        {
-            var res = await Http.PostAsJsonAsync("/api/auth/login", new { Email, Password });
-            var body = await res.Content.ReadFromJsonAsync<ApiWrapper<LoginResponseDto>>();
-
-            if (res.IsSuccessStatusCode && body?.Success == true && body.Data is not null)
-            {
-                await Auth.SetSessionAsync(body.Data);
-                Nav.NavigateTo(Auth.IsAdmin ? "/admin" : "/");
-            }
-            else
-            {
-                ErrorMessage = body?.Error?.Message ?? "Login gagal. Periksa email dan password.";
-            }
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = $"Gagal terhubung ke server: {ex.Message}";
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        await Auth.SetSessionAsync(r.Data);
+        Nav.NavigateTo(Auth.IsAdmin ? "admin/movies" : "movies");
     }
 }

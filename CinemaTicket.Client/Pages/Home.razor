@@ -1,118 +1,14 @@
-@page "/"
-@inject HttpClient Http
-@inject AuthSessionService Auth
+﻿@page "/"
+@inject AuthService Auth
 @inject NavigationManager Nav
 
-<div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-    <div>
-        <h1 class="text-3xl font-extrabold text-white tracking-tight">Sedang Tayang</h1>
-        <p class="text-slate-400 mt-1">Pilih film dan jadwal tayang untuk mengamankan kursi terbaikmu.</p>
-    </div>
-</div>
-
-@if (IsLoading)
-{
-    <div class="text-center py-20 text-slate-400">Memuat daftar film & jadwal...</div>
-}
-else if (!string.IsNullOrEmpty(ErrorMessage))
-{
-    <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400">@ErrorMessage</div>
-}
-else
-{
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        @foreach (var movie in Movies)
-        {
-            var movieShowtimes = Showtimes.Where(s => s.MovieId == movie.Id).OrderBy(s => s.StartTime).ToList();
-
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-slate-700 transition">
-                <div>
-                    <div class="h-48 bg-slate-800 relative overflow-hidden">
-                        @if (!string.IsNullOrWhiteSpace(movie.PosterUrl))
-                        {
-                            <img src="@movie.PosterUrl" alt="@movie.Title" class="w-full h-full object-cover" />
-                        }
-                        else
-                        {
-                            <div class="w-full h-full flex items-center justify-center text-slate-600 font-bold text-lg">
-                                @movie.Title
-                            </div>
-                        }
-                        <span class="absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-950/80 text-amber-400 backdrop-blur">
-                            @movie.Genre &bull; @movie.DurationMinutes mnt
-                        </span>
-                    </div>
-
-                    <div class="p-5">
-                        <h2 class="text-xl font-bold text-white">@movie.Title</h2>
-                        <p class="text-sm text-slate-400 mt-2 line-clamp-2">@movie.Description</p>
-                    </div>
-                </div>
-
-                <div class="p-5 pt-0">
-                    <div class="border-t border-slate-800 pt-4">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Jadwal Tayang:</p>
-                        @if (movieShowtimes.Count == 0)
-                        {
-                            <span class="text-xs text-slate-500 italic">Belum ada jadwal tersedia</span>
-                        }
-                        else
-                        {
-                            <div class="flex flex-wrap gap-2">
-                                @foreach (var st in movieShowtimes)
-                                {
-                                    <button @onclick="() => SelectShowtime(st.Id)"
-                                            class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 hover:border-amber-400 hover:bg-amber-400/10 text-left transition group">
-                                        <div class="text-sm font-bold text-white group-hover:text-amber-400">
-                                            @st.StartTime.ToLocalTime().ToString("dd MMM, HH:mm")
-                                        </div>
-                                        <div class="text-[11px] text-slate-400">
-                                            @st.StudioName &bull; Rp @st.Price.ToString("N0")
-                                        </div>
-                                    </button>
-                                }
-                            </div>
-                        }
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
-}
+<PageTitle>CinemaTicket</PageTitle>
+<p>Mengalihkan...</p>
 
 @code {
-    private List<MovieDto> Movies = new();
-    private List<ShowtimeDto> Showtimes = new();
-    private bool IsLoading = true;
-    private string? ErrorMessage;
-
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        try
-        {
-            var moviesRes = await Http.GetFromJsonAsync<ApiWrapper<List<MovieDto>>>("/api/movies");
-            var showtimesRes = await Http.GetFromJsonAsync<ApiWrapper<List<ShowtimeDto>>>("/api/showtimes");
-
-            Movies = moviesRes?.Data ?? new();
-            Showtimes = showtimesRes?.Data ?? new();
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = $"Gagal memuat data film: {ex.Message}";
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-    }
-
-    private void SelectShowtime(Guid showtimeId)
-    {
-        if (!Auth.IsAuthenticated)
-        {
-            Nav.NavigateTo("/login");
-            return;
-        }
-        Nav.NavigateTo($"/showtimes/{showtimeId}/seats");
+        if (!Auth.IsLoggedIn) Nav.NavigateTo("login");
+        else Nav.NavigateTo(Auth.IsAdmin ? "admin/movies" : "movies");
     }
 }

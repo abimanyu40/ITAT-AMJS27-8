@@ -1,171 +1,109 @@
 @page "/checkout/{BookingId:guid}"
-@inject HttpClient Http
-@inject AuthSessionService Auth
-@inject NavigationManager Nav
+@inherits GuardedPage
 @implements IDisposable
 
-<div class="max-w-lg mx-auto">
-    @if (IsLoading)
-    {
-        <div class="text-center py-16 text-slate-400">Memuat detail pemesanan...</div>
-    }
-    else if (Booking is not null)
-    {
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-5 mb-6">
-                <div>
-                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Menunggu Pembayaran</span>
-                    <h1 class="text-2xl font-bold text-white mt-0.5">@Booking.MovieTitle</h1>
-                </div>
-                <div class="text-right bg-rose-500/10 border border-rose-500/30 px-4 py-2 rounded-xl">
-                    <div class="text-[10px] uppercase tracking-wider text-rose-300">Sisa Waktu Hold</div>
-                    <div class="font-mono text-2xl font-black text-rose-400">@RemainingText</div>
-                </div>
-            </div>
+<PageTitle>Pembayaran</PageTitle>
 
-            @if (!string.IsNullOrEmpty(ErrorMessage))
+@if (Allowed)
+{
+    <h1>Pembayaran</h1>
+    <Alert Message="@error" Type="danger" />
+
+    @if (b is null)
+    {
+        @if (error is null) { <p>Memuat...</p> }
+        <a href="movies">Kembali ke daftar film</a>
+    }
+    else
+    {
+        <div class="card p-3" style="max-width:480px">
+            <div class="mb-1"><strong>@b.MovieTitle</strong></div>
+            <div class="text-muted small mb-2">@b.StudioName &middot; @Fmt.Local(b.StartTime)</div>
+            <div class="mb-2">Status: <span class="badge @StatusBadge()">@b.Status</span></div>
+            <div>Kursi: <strong>@string.Join(", ", b.Seats)</strong></div>
+            <div class="mb-3">Total: <strong>@Fmt.Rp(b.TotalPrice)</strong></div>
+
+            @if (b.Status == "PENDING" && !expired)
             {
-                <div class="mb-5 p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-sm">
-                    @ErrorMessage
+                <div class="text-muted small">Sisa waktu pembayaran</div>
+                <div class="countdown mb-3">@Remaining()</div>
+                <div>
+                    <button class="btn btn-success" @onclick="Pay" disabled="@busy">@(busy ? "Memproses..." : "Bayar")</button>
+                    <button class="btn btn-outline-danger ms-2" @onclick="Cancel" disabled="@busy">Batalkan</button>
                 </div>
             }
-
-            <div class="space-y-3 text-sm mb-6">
-                <div class="flex justify-between">
-                    <span class="text-slate-400">Studio</span>
-                    <span class="font-semibold text-white">@Booking.StudioName</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-400">Jadwal Tayang</span>
-                    <span class="font-semibold text-white">@Booking.StartTime.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-400">Kursi</span>
-                    <span class="font-bold text-amber-400">@string.Join(", ", Booking.Seats)</span>
-                </div>
-                <div class="flex justify-between pt-3 border-t border-slate-800 text-lg font-bold">
-                    <span>Total Pembayaran</span>
-                    <span class="text-emerald-400">Rp @Booking.TotalPrice.ToString("N0")</span>
-                </div>
-            </div>
-
-            @if (IsExpired || Booking.Status == "EXPIRED")
+            else if (b.Status == "CONFIRMED")
             {
-                <div class="p-4 rounded-xl bg-slate-800 text-center text-sm text-slate-300 mb-4">
-                    Waktu penahanan kursi 10 menit telah habis. Kursi sudah dilepas kembali.
-                </div>
-                <a href="/showtimes/@Booking.ShowtimeId/seats"
-                   class="block w-full py-3 rounded-xl text-center font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
-                    Pilih Kursi Ulang
-                </a>
+                <div class="alert alert-success mb-2">Pembayaran berhasil. Tiket sudah terbit.</div>
+                <a class="btn btn-primary" href="tickets">Lihat Tiket Saya</a>
             }
             else
             {
-                <div class="space-y-3">
-                    <button @onclick="HandlePayAsync" disabled="@IsProcessing"
-                            class="w-full py-3 rounded-xl font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition">
-                        @(IsProcessing ? "Memproses Pembayaran..." : "Bayar Sekarang & Terbitkan Tiket")
-                    </button>
-
-                    <button @onclick="HandleCancelAsync" disabled="@IsProcessing"
-                            class="w-full py-2.5 rounded-xl font-medium bg-slate-800 text-slate-300 hover:bg-rose-600/20 hover:text-rose-400 transition">
-                        Batalkan Pesanan
-                    </button>
-                </div>
+                <div class="alert alert-warning">Waktu pemesanan habis atau booking dibatalkan. Kursi dilepas kembali.</div>
+                <a class="btn btn-primary" href="movies">Pilih kursi lagi</a>
             }
         </div>
     }
-</div>
+}
 
 @code {
     [Parameter] public Guid BookingId { get; set; }
 
-    private BookingResponseDto? Booking;
-    private bool IsLoading = true;
-    private bool IsProcessing;
-    private bool IsExpired;
-    private string RemainingText = "10:00";
-    private string? ErrorMessage;
-    private System.Timers.Timer? _timer;
+    private BookingDto? b;
+    private TimeSpan remaining;
+    private bool busy, expired;
+    private string? error;
+    private System.Threading.Timer? timer;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task LoadAsync()
     {
-        if (!Auth.IsAuthenticated)
+        var r = await Api.GetAsync<BookingDto>($"api/bookings/{BookingId}");
+        if (!r.Ok || r.Data is null) { error = r.Error; return; }
+        b = r.Data;
+        Tick();
+        timer = new System.Threading.Timer(state =>
         {
-            Nav.NavigateTo("/login");
-            return;
-        }
-
-        var res = await Http.GetFromJsonAsync<ApiWrapper<BookingResponseDto>>($"/api/bookings/{BookingId}");
-        Booking = res?.Data;
-        IsLoading = false;
-
-        if (Booking is not null)
-        {
-            UpdateCountdown();
-            _timer = new System.Timers.Timer(1000);
-            _timer.Elapsed += (_, _) => InvokeAsync(() =>
-            {
-                UpdateCountdown();
-                StateHasChanged();
-            });
-            _timer.Start();
-        }
+            _ = InvokeAsync(() => { Tick(); StateHasChanged(); });
+        }, null, 1000, 1000);
     }
 
-    private void UpdateCountdown()
+    // Dihitung dari expiresAt milik server, bukan timer lokal murni
+    private void Tick()
     {
-        if (Booking is null) return;
-        var diff = Booking.ExpiresAt.ToUniversalTime() - DateTime.UtcNow;
-        if (diff <= TimeSpan.Zero || Booking.Status != "PENDING")
-        {
-            IsExpired = true;
-            RemainingText = "00:00";
-            _timer?.Stop();
-        }
-        else
-        {
-            RemainingText = $"{(int)diff.TotalMinutes:D2}:{diff.Seconds:D2}";
-        }
+        if (b is null) return;
+        remaining = Fmt.Utc(b.ExpiresAt) - DateTime.UtcNow;
+        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+        expired = b.Status == "PENDING" && remaining == TimeSpan.Zero;
     }
 
-    private async Task HandlePayAsync()
+    private string Remaining() => $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
+
+    private string StatusBadge() => b?.Status switch
     {
-        IsProcessing = true;
-        ErrorMessage = null;
+        "PENDING" => "bg-warning text-dark",
+        "CONFIRMED" => "bg-success",
+        _ => "bg-secondary"
+    };
 
-        try
-        {
-            var res = await Http.PostAsync($"/api/bookings/{BookingId}/pay", null);
-            var body = await res.Content.ReadFromJsonAsync<ApiWrapper<TicketDto>>();
+    private async Task Pay()
+    {
+        busy = true; error = null;
+        var r = await Api.PostAsync<object>($"api/bookings/{BookingId}/pay");
+        busy = false;
+        if (r.Ok) { Nav.NavigateTo("tickets"); return; }
 
-            if (res.IsSuccessStatusCode && body?.Success == true)
-            {
-                _timer?.Stop();
-                Nav.NavigateTo("/tickets");
-            }
-            else
-            {
-                ErrorMessage = body?.Error?.Message ?? "Pembayaran gagal.";
-                if ((int)res.StatusCode == 410) IsExpired = true;
-            }
-        }
-        finally
-        {
-            IsProcessing = false;
-        }
+        error = r.Error;
+        if (r.StatusCode == 410 && b is not null) { b.Status = "EXPIRED"; expired = true; }   // hold sudah habis di server
     }
 
-    private async Task HandleCancelAsync()
+    private async Task Cancel()
     {
-        IsProcessing = true;
-        await Http.PostAsync($"/api/bookings/{BookingId}/cancel", null);
-        _timer?.Stop();
-        Nav.NavigateTo($"/showtimes/{Booking!.ShowtimeId}/seats");
+        busy = true; error = null;
+        var r = await Api.PostAsync<object>($"api/bookings/{BookingId}/cancel");
+        busy = false;
+        if (r.Ok) { Nav.NavigateTo("movies"); return; }
+        error = r.Error;
     }
 
-    public void Dispose()
-    {
-        _timer?.Dispose();
-    }
+    public void Dispose() => timer?.Dispose();
 }

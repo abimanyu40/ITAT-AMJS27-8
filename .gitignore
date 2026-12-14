@@ -20,5 +20,3 @@ step_by_step.txt
 # OS
 .DS_Store
 Thumbs.db
-# Node
-node_modules/

@@ -1,79 +1,53 @@
 @page "/tickets"
-@inject HttpClient Http
-@inject AuthSessionService Auth
-@inject NavigationManager Nav
+@inherits GuardedPage
 
-<div class="mb-8">
-    <h1 class="text-3xl font-extrabold text-white">Tiket Saya</h1>
-    <p class="text-slate-400 mt-1">Daftar e-ticket aktif yang sudah dibayar.</p>
-</div>
+<PageTitle>Tiket Saya</PageTitle>
 
-@if (IsLoading)
+@if (Allowed)
 {
-    <div class="text-center py-16 text-slate-400">Memuat tiket...</div>
-}
-else if (Tickets.Count == 0)
-{
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center">
-        <p class="text-slate-400 mb-4">Kamu belum memiliki tiket.</p>
-        <a href="/" class="inline-block px-5 py-2.5 rounded-xl font-bold bg-amber-400 text-slate-950 hover:bg-amber-300">
-            Cari Film Sekarang
-        </a>
-    </div>
-}
-else
-{
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        @foreach (var t in Tickets)
-        {
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col justify-between relative">
-                <div class="p-6">
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-400 text-xs font-bold">CONFIRMED</span>
-                        <span class="font-mono text-xs text-slate-400">@t.TicketCode</span>
-                    </div>
+    <h1>Tiket Saya</h1>
+    <Alert Message="@error" Type="danger" />
 
-                    <h2 class="text-xl font-bold text-white">@t.MovieTitle</h2>
-                    <p class="text-sm text-slate-400 mt-1">
-                        @t.StudioName &bull; @t.StartTime.ToLocalTime().ToString("dddd, dd MMM yyyy HH:mm")
-                    </p>
-
-                    <div class="mt-5 pt-4 border-t border-dashed border-slate-700 flex items-center justify-between">
-                        <div>
-                            <div class="text-[11px] uppercase text-slate-500">Nomor Kursi</div>
-                            <div class="text-lg font-black text-amber-400">@string.Join(", ", t.Seats)</div>
-                        </div>
-                        <div class="text-right">
-                            <div class="text-[11px] uppercase text-slate-500">Total Bayar</div>
-                            <div class="text-sm font-bold text-white">Rp @t.TotalPrice.ToString("N0")</div>
+    @if (loading)
+    {
+        <p>Memuat...</p>
+    }
+    else if (tickets.Count == 0 && error is null)
+    {
+        <p>Belum ada tiket. <a href="movies">Pesan sekarang</a></p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var t in tickets)
+            {
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">@t.MovieTitle</h5>
+                            <div>@t.StudioName &middot; @Fmt.Local(t.StartTime)</div>
+                            <div>Kursi: <strong>@string.Join(", ", t.Seats)</strong></div>
+                            <div>Total: @Fmt.Rp(t.TotalPrice)</div>
+                            <div class="mt-2">Kode: <code>@t.TicketCode</code></div>
+                            <div class="small text-muted">Terbit @Fmt.Local(t.IssuedAt)</div>
                         </div>
                     </div>
                 </div>
-            </div>
-        }
-    </div>
+            }
+        </div>
+    }
 }
 
 @code {
-    private List<TicketDto> Tickets = new();
-    private bool IsLoading = true;
+    private List<TicketDto> tickets = new();
+    private string? error;
+    private bool loading = true;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task LoadAsync()
     {
-        if (!Auth.IsAuthenticated)
-        {
-            Nav.NavigateTo("/login");
-            return;
-        }
-
-        try
-        {
-            var res = await Http.GetFromJsonAsync<ApiWrapper<List<TicketDto>>>("/api/tickets/my");
-            Tickets = res?.Data ?? new();
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        var r = await Api.GetAsync<List<TicketDto>>("api/tickets/my");
+        loading = false;
+        if (!r.Ok) { error = r.Error; return; }
+        tickets = r.Data ?? new();
     }
 }

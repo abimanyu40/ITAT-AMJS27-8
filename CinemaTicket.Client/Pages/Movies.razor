@@ -1,0 +1,74 @@
+@page "/movies"
+@inherits GuardedPage
+
+<PageTitle>Film &amp; Jadwal</PageTitle>
+
+@if (Allowed)
+{
+    <h1>Film &amp; Jadwal Tayang</h1>
+    <Alert Message="@error" Type="danger" />
+
+    @if (loading)
+    {
+        <p>Memuat...</p>
+    }
+    else if (movies.Count == 0)
+    {
+        <p>Belum ada film.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var m in movies)
+            {
+                var times = showtimes.Where(s => s.MovieId == m.Id).OrderBy(s => s.StartTime).ToList();
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body d-flex gap-3">
+                            @if (!string.IsNullOrWhiteSpace(m.PosterUrl))
+                            {
+                                <img src="@m.PosterUrl" alt="@m.Title" style="width:90px;height:135px;object-fit:cover" />
+                            }
+                            <div>
+                                <h5 class="mb-1">@m.Title</h5>
+                                <div class="text-muted small">@m.Genre &middot; @m.DurationMinutes menit</div>
+                                <p class="small mt-2">@m.Description</p>
+                                @if (times.Count == 0)
+                                {
+                                    <em class="small">Belum ada jadwal</em>
+                                }
+                                else
+                                {
+                                    @foreach (var s in times)
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary me-1 mb-1" href="showtimes/@s.Id/seats">
+                                            @Fmt.Local(s.StartTime) &middot; @s.StudioName &middot; @Fmt.Rp(s.Price)
+                                        </a>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<MovieDto> movies = new();
+    private List<ShowtimeDto> showtimes = new();
+    private string? error;
+    private bool loading = true;
+
+    protected override async Task LoadAsync()
+    {
+        var m = await Api.GetAsync<List<MovieDto>>("api/movies");
+        var s = await Api.GetAsync<List<ShowtimeDto>>("api/showtimes");
+        loading = false;
+        if (!m.Ok) { error = m.Error; return; }
+        if (!s.Ok) { error = s.Error; }
+        movies = m.Data ?? new();
+        showtimes = s.Data ?? new();
+    }
+}

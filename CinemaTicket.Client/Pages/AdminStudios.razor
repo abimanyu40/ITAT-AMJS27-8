@@ -1,0 +1,95 @@
+﻿@page "/admin/studios"
+@inherits GuardedPage
+
+<PageTitle>Kelola Studio</PageTitle>
+
+@if (Allowed)
+{
+    <h1>Kelola Studio</h1>
+    <Alert Message="@error" Type="danger" />
+    <Alert Message="@ok" Type="success" />
+
+    <div class="card p-3 mb-4">
+        <h5>@(editId is null ? "Tambah Studio" : "Edit Studio")</h5>
+        <div class="row g-2">
+            <div class="col-md-6"><label class="form-label">Nama</label><input class="form-control" @bind="form.Name" /></div>
+            <div class="col-md-3"><label class="form-label">Jumlah baris (A-Z)</label><input type="number" class="form-control" @bind="form.TotalRows" /></div>
+            <div class="col-md-3"><label class="form-label">Kursi per baris</label><input type="number" class="form-control" @bind="form.SeatsPerRow" /></div>
+        </div>
+        <div class="small text-muted mt-2">Kursi (A1, A2, ...) dibuat otomatis oleh backend.</div>
+        <div class="mt-3">
+            <button class="btn btn-primary" @onclick="Save" disabled="@busy">Simpan</button>
+            @if (editId is not null)
+            {
+                <button class="btn btn-link" @onclick="Reset">Batal edit</button>
+            }
+        </div>
+    </div>
+
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Nama</th><th>Baris</th><th>Kursi/baris</th><th>Total kursi</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var s in studios)
+            {
+                <tr>
+                    <td>@s.Name</td>
+                    <td>@s.TotalRows</td>
+                    <td>@s.SeatsPerRow</td>
+                    <td>@s.TotalSeats</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => Edit(s)">Edit</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(s)">Hapus</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    protected override string? RequiredRole => "ADMIN";
+
+    private List<StudioDto> studios = new();
+    private StudioRequest form = new();
+    private Guid? editId;
+    private string? error, ok;
+    private bool busy;
+
+    protected override async Task LoadAsync()
+    {
+        var r = await Api.GetAsync<List<StudioDto>>("api/admin/studios");
+        if (!r.Ok) { error = r.Error; return; }
+        studios = r.Data ?? new();
+    }
+
+    private void Edit(StudioDto s)
+    {
+        editId = s.Id; error = null; ok = null;
+        form = new StudioRequest { Name = s.Name, TotalRows = s.TotalRows, SeatsPerRow = s.SeatsPerRow };
+    }
+
+    private void Reset() { editId = null; form = new(); }
+
+    private async Task Save()
+    {
+        busy = true; error = null; ok = null;
+        var r = editId is null
+            ? await Api.PostAsync<StudioDto>("api/admin/studios", form)
+            : await Api.PutAsync<StudioDto>($"api/admin/studios/{editId}", form);
+        busy = false;
+        if (!r.Ok) { error = r.Error; return; }
+        ok = r.Message ?? "Studio tersimpan.";
+        Reset();
+        await LoadAsync();
+    }
+
+    private async Task Delete(StudioDto s)
+    {
+        if (!await Js.InvokeAsync<bool>("confirm", $"Hapus '{s.Name}'?")) return;
+        error = null; ok = null;
+        var r = await Api.DeleteAsync($"api/admin/studios/{s.Id}");
+        if (!r.Ok) { error = r.Error; return; }
+        ok = "Studio dihapus.";
+        await LoadAsync();
+    }
+}
