@@ -1,0 +1,109 @@
+@page "/checkout/{BookingId:guid}"
+@inherits GuardedPage
+@implements IDisposable
+
+<PageTitle>Pembayaran</PageTitle>
+
+@if (Allowed)
+{
+    <h1>Pembayaran</h1>
+    <Alert Message="@error" Type="danger" />
+
+    @if (b is null)
+    {
+        @if (error is null) { <p>Memuat...</p> }
+        <a href="movies">Kembali ke daftar film</a>
+    }
+    else
+    {
+        <div class="card p-3" style="max-width:480px">
+            <div class="mb-1"><strong>@b.MovieTitle</strong></div>
+            <div class="text-muted small mb-2">@b.StudioName &middot; @Fmt.Local(b.StartTime)</div>
+            <div class="mb-2">Status: <span class="badge @StatusBadge()">@b.Status</span></div>
+            <div>Kursi: <strong>@string.Join(", ", b.Seats)</strong></div>
+            <div class="mb-3">Total: <strong>@Fmt.Rp(b.TotalPrice)</strong></div>
+
+            @if (b.Status == "PENDING" && !expired)
+            {
+                <div class="text-muted small">Sisa waktu pembayaran</div>
+                <div class="countdown mb-3">@Remaining()</div>
+                <div>
+                    <button class="btn btn-success" @onclick="Pay" disabled="@busy">@(busy ? "Memproses..." : "Bayar")</button>
+                    <button class="btn btn-outline-danger ms-2" @onclick="Cancel" disabled="@busy">Batalkan</button>
+                </div>
+            }
+            else if (b.Status == "CONFIRMED")
+            {
+                <div class="alert alert-success mb-2">Pembayaran berhasil. Tiket sudah terbit.</div>
+                <a class="btn btn-primary" href="tickets">Lihat Tiket Saya</a>
+            }
+            else
+            {
+                <div class="alert alert-warning">Waktu pemesanan habis atau booking dibatalkan. Kursi dilepas kembali.</div>
+                <a class="btn btn-primary" href="movies">Pilih kursi lagi</a>
+            }
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public Guid BookingId { get; set; }
+
+    private BookingDto? b;
+    private TimeSpan remaining;
+    private bool busy, expired;
+    private string? error;
+    private System.Threading.Timer? timer;
+
+    protected override async Task LoadAsync()
+    {
+        var r = await Api.GetAsync<BookingDto>($"api/bookings/{BookingId}");
+        if (!r.Ok || r.Data is null) { error = r.Error; return; }
+        b = r.Data;
+        Tick();
+        timer = new System.Threading.Timer(state =>
+        {
+            _ = InvokeAsync(() => { Tick(); StateHasChanged(); });
+        }, null, 1000, 1000);
+    }
+
+    // Dihitung dari expiresAt milik server, bukan timer lokal murni
+    private void Tick()
+    {
+        if (b is null) return;
+        remaining = Fmt.Utc(b.ExpiresAt) - DateTime.UtcNow;
+        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+        expired = b.Status == "PENDING" && remaining == TimeSpan.Zero;
+    }
+
+    private string Remaining() => $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
+
+    private string StatusBadge() => b?.Status switch
+    {
+        "PENDING" => "bg-warning text-dark",
+        "CONFIRMED" => "bg-success",
+        _ => "bg-secondary"
+    };
+
+    private async Task Pay()
+    {
+        busy = true; error = null;
+        var r = await Api.PostAsync<object>($"api/bookings/{BookingId}/pay");
+        busy = false;
+        if (r.Ok) { Nav.NavigateTo("tickets"); return; }
+
+        error = r.Error;
+        if (r.StatusCode == 410 && b is not null) { b.Status = "EXPIRED"; expired = true; }   // hold sudah habis di server
+    }
+
+    private async Task Cancel()
+    {
+        busy = true; error = null;
+        var r = await Api.PostAsync<object>($"api/bookings/{BookingId}/cancel");
+        busy = false;
+        if (r.Ok) { Nav.NavigateTo("movies"); return; }
+        error = r.Error;
+    }
+
+    public void Dispose() => timer?.Dispose();
+}
