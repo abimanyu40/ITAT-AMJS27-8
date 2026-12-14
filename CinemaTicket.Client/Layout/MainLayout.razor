@@ -1,0 +1,92 @@
+@inherits LayoutComponentBase
+@inject AuthSessionService Auth
+@inject NavigationManager Nav
+@implements IDisposable
+
+<div class="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <nav class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-8">
+                <a href="/" class="flex items-center gap-2.5 text-xl font-bold tracking-tight text-amber-400">
+                    <span class="bg-amber-400 text-slate-950 px-2 py-0.5 rounded font-black text-sm">CINEMA</span>
+                    <span>TICKET</span>
+                </a>
+
+                @if (Auth.IsAuthenticated)
+                {
+                    <div class="hidden md:flex items-center gap-1">
+                        <a href="/" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                            Jadwal Film
+                        </a>
+                        <a href="/" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                            Jadwal Film
+                        </a>
+                        <a href="/bookings" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                            Pesanan Saya
+                        </a>
+                        <a href="/tickets" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                            Tiket Saya
+                        </a>
+                        @if (Auth.IsAdmin)
+                        {
+                            <a href="/admin" class="px-3 py-2 rounded-lg text-sm font-semibold text-amber-400 hover:bg-amber-400/10 transition">
+                                Dashboard Admin
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="flex items-center gap-3">
+                @if (Auth.IsAuthenticated)
+                {
+                    <div class="hidden sm:flex flex-col text-right">
+                        <span class="text-sm font-semibold text-white">@Auth.CurrentUser?.Username</span>
+                        <span class="text-[11px] font-bold tracking-wider uppercase @(Auth.IsAdmin ? "text-amber-400" : "text-emerald-400")">
+                            @Auth.CurrentUser?.Role
+                        </span>
+                    </div>
+                    <button @onclick="HandleLogout"
+                            class="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-rose-600/20 text-rose-400 border border-rose-500/30 hover:bg-rose-600 hover:text-white transition">
+                        Keluar
+                    </button>
+                }
+                else
+                {
+                    <a href="/login" class="px-4 py-1.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 transition">
+                        Masuk
+                    </a>
+                    <a href="/register" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
+                        Daftar
+                    </a>
+                }
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        @Body
+    </main>
+
+    <footer class="border-t border-slate-900 py-5 text-center text-xs text-slate-500">
+        CinemaTicket System &bull; Concurrency Seat Reservation (.NET 8 + PostgreSQL + Tailwind CSS)
+    </footer>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Auth.OnChange += StateHasChanged;
+    }
+
+    private async Task HandleLogout()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("/login");
+    }
+
+    public void Dispose()
+    {
+        Auth.OnChange -= StateHasChanged;
+    }
+}

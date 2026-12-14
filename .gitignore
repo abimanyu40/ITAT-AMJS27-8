@@ -1,0 +1,24 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+out/
+
+# IDE / Editor
+.vs/
+.idea/
+*.user
+*.suo
+
+# Secrets & Local Config (WAJIB sesuai aturan soal: jangan commit password/key)
+.env
+.env.*
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.Production.json
+step_by_step.txt
+
+# OS
+.DS_Store
+Thumbs.db
+# Node
+node_modules/
