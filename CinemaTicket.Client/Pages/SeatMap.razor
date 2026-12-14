@@ -1,0 +1,139 @@
+@page "/showtimes/{ShowtimeId:guid}/seats"
+@inherits GuardedPage
+@implements IDisposable
+
+<PageTitle>Pilih Kursi</PageTitle>
+
+@if (Allowed)
+{
+    <a href="movies">&larr; Kembali</a>
+    <h1>Pilih Kursi</h1>
+    @if (data is not null)
+    {
+        <p class="text-muted">@data.MovieTitle &middot; @data.StudioName &middot; @Fmt.Local(data.StartTime) &middot; @Fmt.Rp(data.Price) / kursi</p>
+    }
+
+    <Alert Message="@error" Type="danger" />
+    <Alert Message="@info" Type="info" />
+
+    @if (loading)
+    {
+        <p>Memuat denah...</p>
+    }
+    else if (data is null || data.Seats.Count == 0)
+    {
+        <p>Denah kursi belum tersedia.</p>
+    }
+    else
+    {
+        <div class="screen">LAYAR</div>
+        <div class="seat-grid">
+            @foreach (var row in data.Seats.GroupBy(s => s.RowLabel).OrderBy(g => g.Key))
+            {
+                <div class="seat-row">
+                    <span class="seat-row-label">@row.Key</span>
+                    @foreach (var s in row.OrderBy(x => x.SeatNumber))
+                    {
+                        var isSelected = selected.Contains(s.Id);
+                        <button class="btn btn-sm seat @SeatClass(s, isSelected)"
+                                disabled="@(s.Status != "AVAILABLE")"
+                                title="@s.SeatCode - @s.Status"
+                                @onclick="() => Toggle(s)">@s.SeatNumber</button>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="legend small my-2">
+            <span class="bg-white border border-success"></span>Tersedia
+            <span class="bg-primary ms-3"></span>Dipilih
+            <span class="bg-warning ms-3"></span>Ditahan
+            <span class="bg-secondary ms-3"></span>Terisi
+        </div>
+
+        <div class="mt-3">
+            <strong>Dipilih:</strong> @(selected.Count == 0 ? "-" : string.Join(", ", SelectedCodes()))
+            @if (selected.Count > 0)
+            {
+                <span> &middot; Total @Fmt.Rp(data.Price * selected.Count)</span>
+            }
+        </div>
+        <button class="btn btn-primary mt-2" @onclick="Book" disabled="@(selected.Count == 0 || booking)">
+            @(booking ? "Memproses..." : "Pesan & Tahan 10 Menit")
+        </button>
+        <button class="btn btn-outline-secondary mt-2 ms-2" @onclick="() => Reload(true)">Refresh denah</button>
+        <div class="small text-muted mt-2">Denah diperbarui otomatis tiap 10 detik.</div>
+    }
+}
+
+@code {
+    [Parameter] public Guid ShowtimeId { get; set; }
+
+    private ShowtimeSeatsDto? data;
+    private HashSet<Guid> selected = new();
+    private string? error, info;
+    private bool loading = true, booking;
+    private System.Threading.Timer? timer;
+
+    protected override async Task LoadAsync()
+    {
+        await Reload(true);
+        timer = new System.Threading.Timer(state =>
+        {
+            _ = InvokeAsync(async () => { await Reload(false); StateHasChanged(); });
+        }, null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+    }
+
+    private async Task Reload(bool manual)
+    {
+        var r = await Api.GetAsync<ShowtimeSeatsDto>($"api/showtimes/{ShowtimeId}/seats");
+        loading = false;
+        if (!r.Ok)
+        {
+            if (manual || data is null) error = r.Error;
+            return;
+        }
+        data = r.Data;
+        // drop selections whose seats are no longer available
+        selected.RemoveWhere(id => !(data?.Seats.Any(s => s.Id == id && s.Status == "AVAILABLE") ?? false));
+        if (manual) { error = null; info = null; }
+    }
+
+    private void Toggle(SeatDto s)
+    {
+        if (!selected.Remove(s.Id)) selected.Add(s.Id);
+    }
+
+    private IEnumerable<string> SelectedCodes() =>
+        data!.Seats.Where(s => selected.Contains(s.Id)).OrderBy(s => s.RowLabel).ThenBy(s => s.SeatNumber).Select(s => s.SeatCode);
+
+    private static string SeatClass(SeatDto s, bool isSelected) =>
+        isSelected ? "btn-primary" : s.Status switch
+        {
+            "HELD" => "btn-warning",
+            "BOOKED" => "btn-secondary",
+            _ => "btn-outline-success"
+        };
+
+    private async Task Book()
+    {
+        booking = true; error = null; info = null;
+        var r = await Api.PostAsync<BookingDto>("api/bookings", new BookingRequest { ShowtimeId = ShowtimeId, SeatIds = selected.ToList() });
+        booking = false;
+
+        if (r.Ok && r.Data is not null)
+        {
+            Nav.NavigateTo($"checkout/{r.Data.BookingId}");
+            return;
+        }
+
+        error = r.Error;   // e.g. "Kursi C5 sudah diambil oleh penonton lain. ..."
+        if (r.StatusCode == 409)
+        {
+            await Reload(false);   // special case: refresh the map right away
+            info = "Denah kursi sudah diperbarui. Silakan pilih kursi lain.";
+        }
+    }
+
+    public void Dispose() => timer?.Dispose();
+}

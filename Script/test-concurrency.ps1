@@ -95,8 +95,8 @@ $results | ForEach-Object {
     Write-Host "[$($_.User)] HTTP $($_.StatusCode) -> $($_.Content)"
 }
 
-$count201 = ($results | Where-Object { $_.StatusCode -eq 201 }).Count
-$count409 = ($results | Where-Object { $_.StatusCode -eq 409 }).Count
+$count201 = @($results | Where-Object { $_.StatusCode -eq 201 }).Count
+$count409 = @($results | Where-Object { $_.StatusCode -eq 409 }).Count
 
 if ($count201 -eq 1 -and $count409 -eq 1) {
     Write-Host "PASS TEST 1: Tepat 1 berhasil (201) dan 1 ditolak bentrok (409)!" -ForegroundColor Green
