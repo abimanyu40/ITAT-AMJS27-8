@@ -3,170 +3,340 @@
 @inject AuthSessionService Auth
 @inject NavigationManager Nav
 
-<div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div>
-        <h1 class="text-3xl font-extrabold text-white">Dashboard Admin</h1>
-        <p class="text-slate-400 text-sm mt-1">Kelola katalog film, studio & kursi, serta jadwal tayang.</p>
+<div class="space-y-8">
+    <!-- Cinema Command Center Header -->
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900/95 via-zinc-900/70 to-zinc-950 border border-white/10 p-6 sm:p-8 shadow-2xl">
+        <div class="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-amber-500/15 blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-16 -bottom-24 w-72 h-72 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none"></div>
+
+        <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/25 text-amber-300 text-[11px] font-bold uppercase tracking-wider">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    Cinema Operations • Admin Console
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">
+                    Dashboard Admin
+                </h1>
+                <p class="text-sm text-zinc-400">
+                    Kelola katalog film, kapasitas studio & kursi, serta jadwal penayangan secara real-time.
+                </p>
+            </div>
+
+            <!-- Segmented Pill Tabs -->
+            <div class="inline-flex p-1.5 rounded-2xl bg-black/50 border border-white/[0.08] self-start lg:self-auto">
+                <button @onclick='() => ActiveTab = "movies"' class="@GetAdminTabClass("movies")">
+                    Film
+                    <span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full @(ActiveTab == "movies" ? "bg-zinc-950 text-white" : "bg-white/10 text-zinc-300")">
+                        @Movies.Count
+                    </span>
+                </button>
+                <button @onclick='() => ActiveTab = "studios"' class="@GetAdminTabClass("studios")">
+                    Studio
+                    <span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full @(ActiveTab == "studios" ? "bg-zinc-950 text-white" : "bg-white/10 text-zinc-300")">
+                        @Studios.Count
+                    </span>
+                </button>
+                <button @onclick='() => ActiveTab = "showtimes"' class="@GetAdminTabClass("showtimes")">
+                    Jadwal
+                    <span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full @(ActiveTab == "showtimes" ? "bg-zinc-950 text-white" : "bg-white/10 text-zinc-300")">
+                        @Showtimes.Count
+                    </span>
+                </button>
+            </div>
+        </div>
     </div>
 
-    <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
-        <button @onclick='() => ActiveTab = "movies"'
-                class="px-4 py-2 rounded-lg text-sm font-semibold transition @(ActiveTab == "movies" ? "bg-amber-400 text-slate-950" : "text-slate-400 hover:text-white")">
-            Film (@Movies.Count)
-        </button>
-        <button @onclick='() => ActiveTab = "studios"'
-                class="px-4 py-2 rounded-lg text-sm font-semibold transition @(ActiveTab == "studios" ? "bg-amber-400 text-slate-950" : "text-slate-400 hover:text-white")">
-            Studio (@Studios.Count)
-        </button>
-        <button @onclick='() => ActiveTab = "showtimes"'
-                class="px-4 py-2 rounded-lg text-sm font-semibold transition @(ActiveTab == "showtimes" ? "bg-amber-400 text-slate-950" : "text-slate-400 hover:text-white")">
-            Jadwal (@Showtimes.Count)
-        </button>
-    </div>
+    <!-- Notification Alert -->
+    @if (!string.IsNullOrEmpty(AlertMsg))
+    {
+        <div class="p-4 rounded-2xl bg-amber-400/10 border border-amber-400/30 text-amber-200 text-sm flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                <span class="font-medium">@AlertMsg</span>
+            </div>
+            <button @onclick="() => AlertMsg = null" class="text-xs font-bold text-amber-300 hover:text-white transition">
+                Tutup
+            </button>
+        </div>
+    }
+
+    <!-- TAB 1: MOVIES -->
+    @if (ActiveTab == "movies")
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Form Card -->
+            <div class="lg:col-span-4 rounded-3xl bg-zinc-900/80 border border-white/10 p-6 h-fit space-y-4 shadow-xl">
+                <div class="border-b border-white/[0.07] pb-3">
+                    <h2 class="font-black text-white text-lg">Tambah Film Baru</h2>
+                    <p class="text-xs text-zinc-400 mt-0.5">Masukkan detail film untuk ditampilkan di katalog.</p>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Judul Film</label>
+                        <input @bind="NewMovieTitle" placeholder="Contoh: Dune: Part Two"
+                               class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white placeholder:text-zinc-600 transition" />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Genre</label>
+                            <input @bind="NewMovieGenre" placeholder="Sci-Fi"
+                                   class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white placeholder:text-zinc-600 transition" />
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Durasi (Menit)</label>
+                            <input @bind="NewMovieDuration" type="number"
+                                   class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white transition" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Poster URL (Opsional)</label>
+                        <input @bind="NewMoviePoster" placeholder="https://..."
+                               class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white placeholder:text-zinc-600 transition" />
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Sinopsis Singkat</label>
+                        <textarea @bind="NewMovieDesc" placeholder="Deskripsi alur cerita film..." rows="3"
+                                  class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white placeholder:text-zinc-600 transition"></textarea>
+                    </div>
+                </div>
+
+                <button @onclick="CreateMovieAsync"
+                        class="w-full py-3 rounded-2xl font-black bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/20 hover:brightness-110 active:scale-[0.98] transition text-sm">
+                    Simpan Film
+                </button>
+            </div>
+
+            <!-- Table Card -->
+            <div class="lg:col-span-8 rounded-3xl bg-zinc-900/80 border border-white/10 overflow-hidden shadow-xl">
+                <div class="px-6 py-4 border-b border-white/[0.07] flex items-center justify-between">
+                    <h3 class="font-bold text-white text-sm">Katalog Film Terdaftar</h3>
+                    <span class="text-xs text-zinc-500">@Movies.Count judul</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-black/40 text-zinc-400 text-[11px] font-bold uppercase tracking-wider">
+                            <tr>
+                                <th class="px-6 py-3.5">Judul Film</th>
+                                <th class="px-6 py-3.5">Genre</th>
+                                <th class="px-6 py-3.5">Durasi</th>
+                                <th class="px-6 py-3.5 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.06]">
+                            @foreach (var m in Movies)
+                            {
+                                <tr class="hover:bg-white/[0.03] transition">
+                                    <td class="px-6 py-4">
+                                        <div class="font-bold text-white">@m.Title</div>
+                                        @if (!string.IsNullOrWhiteSpace(m.Description))
+                                        {
+                                            <div class="text-xs text-zinc-500 line-clamp-1 max-w-xs mt-0.5">@m.Description</div>
+                                        }
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/[0.06] text-zinc-300 border border-white/10">
+                                            @m.Genre
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-zinc-300 font-medium">@m.DurationMinutes mnt</td>
+                                    <td class="px-6 py-4 text-right">
+                                        <button @onclick="() => DeleteMovieAsync(m.Id)"
+                                                class="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition">
+                                            Hapus
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    <!-- TAB 2: STUDIOS -->
+    else if (ActiveTab == "studios")
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 rounded-3xl bg-zinc-900/80 border border-white/10 p-6 h-fit space-y-4 shadow-xl">
+                <div class="border-b border-white/[0.07] pb-3">
+                    <h2 class="font-black text-white text-lg">Tambah Studio</h2>
+                    <p class="text-xs text-zinc-400 mt-0.5">Sistem akan otomatis men-generate layout kursi.</p>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Nama Studio</label>
+                        <input @bind="NewStudioName" placeholder="Contoh: Studio 3 / IMAX"
+                               class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white placeholder:text-zinc-600 transition" />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Jumlah Baris</label>
+                            <input @bind="NewStudioRows" type="number"
+                                   class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white transition" />
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Kursi / Baris</label>
+                            <input @bind="NewStudioCols" type="number"
+                                   class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white transition" />
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.07] text-xs text-zinc-400 flex items-center justify-between">
+                        <span>Total Kapasitas Kursi:</span>
+                        <span class="font-black text-amber-400">@(NewStudioRows * NewStudioCols) Kursi</span>
+                    </div>
+                </div>
+
+                <button @onclick="CreateStudioAsync"
+                        class="w-full py-3 rounded-2xl font-black bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/20 hover:brightness-110 active:scale-[0.98] transition text-sm">
+                    Buat Studio & Generate Kursi
+                </button>
+            </div>
+
+            <div class="lg:col-span-8 rounded-3xl bg-zinc-900/80 border border-white/10 overflow-hidden shadow-xl">
+                <div class="px-6 py-4 border-b border-white/[0.07] flex items-center justify-between">
+                    <h3 class="font-bold text-white text-sm">Daftar Studio & Kapasitas</h3>
+                    <span class="text-xs text-zinc-500">@Studios.Count studio</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-black/40 text-zinc-400 text-[11px] font-bold uppercase tracking-wider">
+                            <tr>
+                                <th class="px-6 py-3.5">Nama Studio</th>
+                                <th class="px-6 py-3.5">Konfigurasi Layout</th>
+                                <th class="px-6 py-3.5">Kapasitas</th>
+                                <th class="px-6 py-3.5 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.06]">
+                            @foreach (var s in Studios)
+                            {
+                                <tr class="hover:bg-white/[0.03] transition">
+                                    <td class="px-6 py-4 font-bold text-white">@s.Name</td>
+                                    <td class="px-6 py-4 text-zinc-400">@s.TotalRows baris &times; @s.SeatsPerRow kursi</td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400/15 text-amber-300 border border-amber-400/25">
+                                            @(s.TotalRows * s.SeatsPerRow) Kursi
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-right">
+                                        <button @onclick="() => DeleteStudioAsync(s.Id)"
+                                                class="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition">
+                                            Hapus
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    <!-- TAB 3: SHOWTIMES -->
+    else if (ActiveTab == "showtimes")
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 rounded-3xl bg-zinc-900/80 border border-white/10 p-6 h-fit space-y-4 shadow-xl">
+                <div class="border-b border-white/[0.07] pb-3">
+                    <h2 class="font-black text-white text-lg">Buat Jadwal Tayang</h2>
+                    <p class="text-xs text-zinc-400 mt-0.5">Tetapkan film, studio, jam tayang, dan harga tiket.</p>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Pilih Film</label>
+                        <select @bind="SelectedMovieId"
+                                class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white transition">
+                            <option value="@Guid.Empty" class="bg-zinc-950">-- Pilih Film --</option>
+                            @foreach (var m in Movies)
+                            {
+                                <option value="@m.Id" class="bg-zinc-950">@m.Title</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Pilih Studio</label>
+                        <select @bind="SelectedStudioId"
+                                class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white transition">
+                            <option value="@Guid.Empty" class="bg-zinc-950">-- Pilih Studio --</option>
+                            @foreach (var s in Studios)
+                            {
+                                <option value="@s.Id" class="bg-zinc-950">@s.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Waktu Mulai</label>
+                        <input @bind="NewShowtimeStart" type="datetime-local"
+                               class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white transition" />
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">Harga Tiket (Rp)</label>
+                        <input @bind="NewShowtimePrice" type="number" placeholder="50000"
+                               class="w-full px-4 py-2.5 rounded-2xl bg-black/50 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white transition" />
+                    </div>
+                </div>
+
+                <button @onclick="CreateShowtimeAsync"
+                        class="w-full py-3 rounded-2xl font-black bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/20 hover:brightness-110 active:scale-[0.98] transition text-sm">
+                    Tambah Jadwal
+                </button>
+            </div>
+
+            <div class="lg:col-span-8 rounded-3xl bg-zinc-900/80 border border-white/10 overflow-hidden shadow-xl">
+                <div class="px-6 py-4 border-b border-white/[0.07] flex items-center justify-between">
+                    <h3 class="font-bold text-white text-sm">Jadwal Penayangan Aktif</h3>
+                    <span class="text-xs text-zinc-500">@Showtimes.Count jadwal</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-black/40 text-zinc-400 text-[11px] font-bold uppercase tracking-wider">
+                            <tr>
+                                <th class="px-6 py-3.5">Film</th>
+                                <th class="px-6 py-3.5">Studio</th>
+                                <th class="px-6 py-3.5">Waktu Mulai</th>
+                                <th class="px-6 py-3.5">Harga</th>
+                                <th class="px-6 py-3.5 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.06]">
+                            @foreach (var st in Showtimes)
+                            {
+                                <tr class="hover:bg-white/[0.03] transition">
+                                    <td class="px-6 py-4 font-bold text-white">@st.MovieTitle</td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/[0.06] text-zinc-300 border border-white/10">
+                                            @st.StudioName
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-zinc-300 font-medium">@st.StartTime.ToLocalTime().ToString("dd MMM, HH:mm")</td>
+                                    <td class="px-6 py-4 font-bold text-amber-400">Rp @st.Price.ToString("N0")</td>
+                                    <td class="px-6 py-4 text-right">
+                                        <button @onclick="() => DeleteShowtimeAsync(st.Id)"
+                                                class="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition">
+                                            Hapus
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
 </div>
-
-@if (!string.IsNullOrEmpty(AlertMsg))
-{
-    <div class="mb-6 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm">
-        @AlertMsg
-    </div>
-}
-
-@if (ActiveTab == "movies")
-{
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 h-fit space-y-3">
-            <h2 class="font-bold text-white text-lg">Tambah Film Baru</h2>
-            <input @bind="NewMovieTitle" placeholder="Judul Film" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm" />
-            <input @bind="NewMovieGenre" placeholder="Genre (mis. Sci-Fi)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm" />
-            <input @bind="NewMovieDuration" type="number" placeholder="Durasi (menit)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm" />
-            <input @bind="NewMoviePoster" placeholder="Poster URL (opsional)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm" />
-            <textarea @bind="NewMovieDesc" placeholder="Deskripsi singkat" rows="3" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm"></textarea>
-            <button @onclick="CreateMovieAsync" class="w-full py-2.5 rounded-xl font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 text-sm">
-                Simpan Film
-            </button>
-        </div>
-
-        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-                    <tr>
-                        <th class="p-4">Judul</th>
-                        <th class="p-4">Genre</th>
-                        <th class="p-4">Durasi</th>
-                        <th class="p-4 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800">
-                    @foreach (var m in Movies)
-                    {
-                        <tr>
-                            <td class="p-4 font-semibold text-white">@m.Title</td>
-                            <td class="p-4 text-slate-400">@m.Genre</td>
-                            <td class="p-4 text-slate-400">@m.DurationMinutes mnt</td>
-                            <td class="p-4 text-right">
-                                <button @onclick="() => DeleteMovieAsync(m.Id)" class="text-rose-400 hover:underline text-xs font-semibold">Hapus</button>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-}
-else if (ActiveTab == "studios")
-{
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 h-fit space-y-3">
-            <h2 class="font-bold text-white text-lg">Tambah Studio</h2>
-            <input @bind="NewStudioName" placeholder="Nama Studio (mis. Studio 3)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm" />
-            <input @bind="NewStudioRows" type="number" placeholder="Jumlah Baris (mis. 5)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm" />
-            <input @bind="NewStudioCols" type="number" placeholder="Kursi per Baris (mis. 8)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm" />
-            <button @onclick="CreateStudioAsync" class="w-full py-2.5 rounded-xl font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 text-sm">
-                Buat Studio & Generate Kursi
-            </button>
-        </div>
-
-        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-                    <tr>
-                        <th class="p-4">Nama Studio</th>
-                        <th class="p-4">Layout</th>
-                        <th class="p-4 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800">
-                    @foreach (var s in Studios)
-                    {
-                        <tr>
-                            <td class="p-4 font-semibold text-white">@s.Name</td>
-                            <td class="p-4 text-slate-400">@s.TotalRows baris x @s.SeatsPerRow kursi (@(s.TotalRows * s.SeatsPerRow) kursi)</td>
-                            <td class="p-4 text-right">
-                                <button @onclick="() => DeleteStudioAsync(s.Id)" class="text-rose-400 hover:underline text-xs font-semibold">Hapus</button>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-}
-else if (ActiveTab == "showtimes")
-{
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 h-fit space-y-3">
-            <h2 class="font-bold text-white text-lg">Buat Jadwal Tayang</h2>
-            <select @bind="SelectedMovieId" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
-                <option value="@Guid.Empty">-- Pilih Film --</option>
-                @foreach (var m in Movies)
-                {
-                    <option value="@m.Id">@m.Title</option>
-                }
-            </select>
-            <select @bind="SelectedStudioId" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
-                <option value="@Guid.Empty">-- Pilih Studio --</option>
-                @foreach (var s in Studios)
-                {
-                    <option value="@s.Id">@s.Name</option>
-                }
-            </select>
-            <input @bind="NewShowtimeStart" type="datetime-local" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm" />
-            <input @bind="NewShowtimePrice" type="number" placeholder="Harga Tiket (mis. 50000)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm" />
-            <button @onclick="CreateShowtimeAsync" class="w-full py-2.5 rounded-xl font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 text-sm">
-                Tambah Jadwal
-            </button>
-        </div>
-
-        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-                    <tr>
-                        <th class="p-4">Film</th>
-                        <th class="p-4">Studio</th>
-                        <th class="p-4">Waktu Mulai</th>
-                        <th class="p-4">Harga</th>
-                        <th class="p-4 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800">
-                    @foreach (var st in Showtimes)
-                    {
-                        <tr>
-                            <td class="p-4 font-semibold text-white">@st.MovieTitle</td>
-                            <td class="p-4 text-slate-400">@st.StudioName</td>
-                            <td class="p-4 text-slate-400">@st.StartTime.ToLocalTime().ToString("dd MMM HH:mm")</td>
-                            <td class="p-4 text-amber-400">Rp @st.Price.ToString("N0")</td>
-                            <td class="p-4 text-right">
-                                <button @onclick="() => DeleteShowtimeAsync(st.Id)" class="text-rose-400 hover:underline text-xs font-semibold">Hapus</button>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-}
 
 @code {
     private string ActiveTab = "movies";
@@ -268,4 +438,9 @@ else if (ActiveTab == "showtimes")
         AlertMsg = res.IsSuccessStatusCode ? "Jadwal dihapus." : "Gagal menghapus jadwal.";
         await LoadAllAsync();
     }
+
+    private string GetAdminTabClass(string tab) =>
+        ActiveTab == tab
+            ? "px-4 py-2 rounded-xl text-xs font-bold bg-white text-zinc-950 shadow transition flex items-center"
+            : "px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition flex items-center";
 }

@@ -3,122 +3,156 @@
 @inject AuthSessionService Auth
 @inject NavigationManager Nav
 
-<div class="mb-6 flex items-center justify-between">
-    <div>
-        <a href="/" class="text-sm text-amber-400 hover:underline">&larr; Kembali ke Daftar Film</a>
-        <h1 class="text-2xl font-bold text-white mt-1">@SeatMap?.MovieTitle</h1>
-        <p class="text-sm text-slate-400">
-            @SeatMap?.StudioName &bull; @SeatMap?.StartTime.ToLocalTime().ToString("dddd, dd MMM yyyy HH:mm") &bull;
-            <span class="text-amber-400 font-semibold">Rp @SeatMap?.Price.ToString("N0") / kursi</span>
-        </p>
-    </div>
+<div class="space-y-8">
+    <!-- Top Showtime Header -->
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900/95 via-zinc-900/70 to-zinc-950 border border-white/10 p-6 sm:p-8 shadow-2xl">
+        <div class="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-amber-500/15 blur-3xl pointer-events-none"></div>
 
-    <button @onclick="LoadSeatsAsync"
-            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
-        Refresh Denah
-    </button>
-</div>
-
-@if (!string.IsNullOrEmpty(ConflictMessage))
-{
-    <div class="mb-6 p-4 rounded-xl bg-rose-500/15 border border-rose-500 text-rose-300 flex items-start gap-3">
-        <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs font-bold">409 CONFLICT</span>
-        <div class="text-sm font-medium">@ConflictMessage</div>
-    </div>
-}
-
-@if (IsLoading)
-{
-    <div class="text-center py-16 text-slate-400">Memuat denah kursi...</div>
-}
-else if (SeatMap is not null)
-{
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <div class="mb-8 text-center">
-                <div class="h-2.5 w-3/4 mx-auto bg-gradient-to-r from-transparent via-amber-400 to-transparent rounded-full shadow-[0_10px_25px_rgba(251,191,36,0.4)]"></div>
-                <p class="text-[11px] uppercase tracking-[0.3em] text-slate-500 mt-2">Layar Bioskop</p>
+        <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+                <a href="/" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 transition">
+                    <span>&larr;</span>
+                    <span>Kembali ke Daftar Film</span>
+                </a>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">@SeatMap?.MovieTitle</h1>
+                <p class="text-xs sm:text-sm text-zinc-400 flex flex-wrap items-center gap-2">
+                    <span class="font-semibold text-zinc-200">@SeatMap?.StudioName</span>
+                    <span>&bull;</span>
+                    <span>@SeatMap?.StartTime.ToLocalTime().ToString("dddd, dd MMM yyyy HH:mm")</span>
+                    <span>&bull;</span>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/15 border border-amber-400/30 text-amber-300 font-bold text-xs">
+                        Rp @SeatMap?.Price.ToString("N0") / kursi
+                    </span>
+                </p>
             </div>
 
-            <div class="space-y-2.5 overflow-x-auto pb-2">
-                @foreach (var rowGroup in SeatMap.Seats.GroupBy(s => s.RowLabel).OrderBy(g => g.Key))
-                {
-                    <div class="flex items-center justify-center gap-2">
-                        <span class="w-6 text-xs font-bold text-slate-500 text-right">@rowGroup.Key</span>
-                        <div class="flex gap-2">
-                            @foreach (var seat in rowGroup.OrderBy(s => s.SeatNumber))
-                            {
-                                var isSelected = SelectedSeatIds.Contains(seat.Id);
-                                var isDisabled = seat.Status != "AVAILABLE";
+            <button @onclick="LoadSeatsAsync"
+                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-zinc-200 transition self-start sm:self-auto shrink-0">
+                <svg class="w-3.5 h-3.5 @(IsLoading ? "animate-spin" : "")" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                </svg>
+                Refresh Denah
+            </button>
+        </div>
+    </div>
 
-                                <button disabled="@isDisabled"
-                                        @onclick="() => ToggleSeat(seat)"
-                                        class="w-10 h-10 rounded-lg text-xs font-bold transition flex items-center justify-center @GetSeatClass(seat.Status, isSelected)">
-                                    @seat.SeatCode
-                                </button>
-                            }
+    @if (!string.IsNullOrEmpty(ConflictMessage))
+    {
+        <div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 flex items-start gap-3">
+            <span class="px-2.5 py-0.5 rounded-lg bg-rose-600 text-white text-[11px] font-black shrink-0 mt-0.5">409 CONFLICT</span>
+            <div class="text-xs sm:text-sm font-medium">@ConflictMessage</div>
+        </div>
+    }
+
+    @if (IsLoading)
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-8 h-96 rounded-3xl bg-zinc-900/50 border border-white/[0.06] animate-pulse"></div>
+            <div class="lg:col-span-4 h-72 rounded-3xl bg-zinc-900/50 border border-white/[0.06] animate-pulse"></div>
+        </div>
+    }
+    else if (SeatMap is not null)
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- Seat Map Card -->
+            <div class="lg:col-span-8 rounded-3xl bg-gradient-to-b from-zinc-900/95 to-zinc-950 border border-white/10 p-6 sm:p-8 shadow-2xl">
+                <!-- Cinema Screen -->
+                <div class="mb-9 text-center">
+                    <div class="h-2 w-4/5 mx-auto bg-gradient-to-r from-transparent via-amber-400 to-transparent rounded-full shadow-[0_10px_28px_rgba(251,191,36,0.45)]"></div>
+                    <p class="text-[11px] font-bold uppercase tracking-[0.35em] text-zinc-500 mt-3">Layar Bioskop</p>
+                </div>
+
+                <!-- Seat Grid -->
+                <div class="space-y-2.5 overflow-x-auto pb-2">
+                    @foreach (var rowGroup in SeatMap.Seats.GroupBy(s => s.RowLabel).OrderBy(g => g.Key))
+                    {
+                        <div class="flex items-center justify-center gap-2.5">
+                            <span class="w-6 text-xs font-bold text-zinc-500 text-right">@rowGroup.Key</span>
+                            <div class="flex gap-2">
+                                @foreach (var seat in rowGroup.OrderBy(s => s.SeatNumber))
+                                {
+                                    var isSelected = SelectedSeatIds.Contains(seat.Id);
+                                    var isDisabled = seat.Status != "AVAILABLE";
+
+                                    <button disabled="@isDisabled"
+                                            @onclick="() => ToggleSeat(seat)"
+                                            class="w-10 h-10 rounded-xl text-xs font-black transition-all duration-150 flex items-center justify-center @GetSeatClass(seat.Status, isSelected)">
+                                        @seat.SeatCode
+                                    </button>
+                                }
+                            </div>
+                            <span class="w-6 text-xs font-bold text-zinc-500 text-left">@rowGroup.Key</span>
                         </div>
-                        <span class="w-6 text-xs font-bold text-slate-500 text-left">@rowGroup.Key</span>
+                    }
+                </div>
+
+                <!-- Legend -->
+                <div class="mt-9 pt-5 border-t border-white/[0.08] flex flex-wrap justify-center gap-5 text-xs text-zinc-300">
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-md bg-emerald-500/80 border border-emerald-400/50 inline-block"></span>
+                        <span>Tersedia (AVAILABLE)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-md bg-amber-400 inline-block"></span>
+                        <span>Dipilih</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-md bg-amber-900/50 border border-amber-500/40 inline-block"></span>
+                        <span>Ditahan 10m (HELD)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-md bg-white/[0.05] border border-white/10 inline-block"></span>
+                        <span>Terjual (BOOKED)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Summary Card -->
+            <div class="lg:col-span-4 rounded-3xl bg-gradient-to-b from-zinc-900/95 to-zinc-950 border border-white/10 p-6 sm:p-7 shadow-2xl">
+                <h2 class="text-lg font-black text-white tracking-tight mb-4">Ringkasan Pilihan</h2>
+
+                @if (SelectedSeatIds.Count == 0)
+                {
+                    <div class="p-7 text-center border border-dashed border-white/15 rounded-2xl bg-black/30">
+                        <p class="text-xs sm:text-sm text-zinc-400">
+                            Klik kursi berwarna hijau pada denah untuk memilih.
+                        </p>
                     </div>
                 }
-            </div>
+                else
+                {
+                    var selectedCodes = SeatMap.Seats
+                        .Where(s => SelectedSeatIds.Contains(s.Id))
+                        .OrderBy(s => s.RowLabel).ThenBy(s => s.SeatNumber)
+                        .Select(s => s.SeatCode)
+                        .ToList();
 
-            <div class="mt-8 pt-5 border-t border-slate-800 flex flex-wrap justify-center gap-6 text-xs text-slate-300">
-                <div class="flex items-center gap-2">
-                    <span class="w-4 h-4 rounded bg-emerald-600 inline-block"></span> Tersedia (AVAILABLE)
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-4 h-4 rounded bg-amber-400 inline-block"></span> Dipilih
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-4 h-4 rounded bg-amber-900/60 border border-amber-500/50 inline-block"></span> Ditahan 10m (HELD)
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-4 h-4 rounded bg-slate-800 inline-block"></span> Terjual (BOOKED)
-                </div>
+                    <div class="rounded-2xl bg-black/40 border border-white/[0.07] p-4 space-y-3 text-sm">
+                        <div class="flex justify-between items-start gap-2">
+                            <span class="text-zinc-400 text-xs">Kursi Dipilih (@selectedCodes.Count)</span>
+                            <div class="flex flex-wrap gap-1 justify-end">
+                              @foreach (var seatCode in selectedCodes) { <span class="px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/30 text-amber-300 font-black text-xs">@seatCode</span> }
+                            </div>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-zinc-400">Harga Satuan</span>
+                            <span class="font-semibold text-zinc-200">Rp @SeatMap.Price.ToString("N0")</span>
+                        </div>
+                        <div class="pt-3 border-t border-white/[0.08] flex justify-between items-center text-base font-black text-white">
+                            <span>Total Bayar</span>
+                            <span class="text-emerald-400">Rp @((SeatMap.Price * selectedCodes.Count).ToString("N0"))</span>
+                        </div>
+                    </div>
+
+                    <button @onclick="SubmitBookingAsync" disabled="@IsBooking"
+                            class="w-full mt-5 py-3.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 transition">
+                        @(IsBooking ? "Mengunci Kursi..." : "Pesan & Tahan Kursi (10 Menit)")
+                    </button>
+                }
             </div>
         </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 h-fit">
-            <h2 class="text-lg font-bold text-white mb-4">Ringkasan Pilihan</h2>
-
-            @if (SelectedSeatIds.Count == 0)
-            {
-                <p class="text-sm text-slate-400 py-6 text-center border border-dashed border-slate-800 rounded-xl">
-                    Klik kursi berwarna hijau pada denah untuk memilih.
-                </p>
-            }
-            else
-            {
-                var selectedCodes = SeatMap.Seats
-                    .Where(s => SelectedSeatIds.Contains(s.Id))
-                    .OrderBy(s => s.RowLabel).ThenBy(s => s.SeatNumber)
-                    .Select(s => s.SeatCode)
-                    .ToList();
-
-                <div class="space-y-3 text-sm">
-                    <div class="flex justify-between">
-                        <span class="text-slate-400">Kursi Dipilih (@selectedCodes.Count)</span>
-                        <span class="font-bold text-amber-400">@string.Join(", ", selectedCodes)</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-400">Harga Satuan</span>
-                        <span>Rp @SeatMap.Price.ToString("N0")</span>
-                    </div>
-                    <div class="pt-3 border-t border-slate-800 flex justify-between text-base font-bold text-white">
-                        <span>Total Bayar</span>
-                        <span class="text-emerald-400">Rp @((SeatMap.Price * selectedCodes.Count).ToString("N0"))</span>
-                    </div>
-                </div>
-
-                <button @onclick="SubmitBookingAsync" disabled="@IsBooking"
-                        class="w-full mt-6 py-3 rounded-xl font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-50 transition">
-                    @(IsBooking ? "Mengunci Kursi..." : "Pesan & Tahan Kursi (10 Menit)")
-                </button>
-            }
-        </div>
-    </div>
-}
+    }
+</div>
 
 @code {
     [Parameter] public Guid ShowtimeId { get; set; }
@@ -168,13 +202,13 @@ else if (SeatMap is not null)
     private string GetSeatClass(string status, bool isSelected)
     {
         if (isSelected)
-            return "bg-amber-400 text-slate-950 ring-2 ring-amber-200 scale-105";
+            return "bg-amber-400 text-zinc-950 ring-2 ring-amber-200 scale-105 shadow-md shadow-amber-400/30";
 
         return status switch
         {
-            "AVAILABLE" => "bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer",
+            "AVAILABLE" => "bg-emerald-500/80 hover:bg-emerald-400 text-zinc-950 border border-emerald-400/50 cursor-pointer",
             "HELD" => "bg-amber-900/50 border border-amber-500/40 text-amber-300 cursor-not-allowed",
-            _ => "bg-slate-800 text-slate-600 cursor-not-allowed"
+            _ => "bg-white/[0.04] border border-white/[0.08] text-zinc-600 cursor-not-allowed"
         };
     }
 

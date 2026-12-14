@@ -3,93 +3,235 @@
 @inject AuthSessionService Auth
 @inject NavigationManager Nav
 
-<div class="max-w-4xl mx-auto">
-    <div class="flex items-center justify-between mb-6">
-        <div>
-            <h1 class="text-2xl font-bold text-white">Pesanan Saya</h1>
-            <p class="text-sm text-slate-400">Daftar reservasi kursi yang sedang ditahan maupun riwayat pemesanan.</p>
+<div class="max-w-5xl mx-auto space-y-8">
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900/90 via-zinc-900/60 to-zinc-950 border border-white/10 p-6 sm:p-8 shadow-2xl">
+        <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
+
+        <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+                    Cinema Wallet & Bookings
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">
+                    Pesanan Saya
+                </h1>
+                <p class="text-sm text-zinc-400 max-w-lg">
+                    Kelola reservasi kursi bioskop, selesaikan pembayaran yang tertunda, dan akses e-ticket kamu kapan saja.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 shrink-0">
+                <div class="px-4 py-3 rounded-2xl bg-black/40 border border-white/[0.07] backdrop-blur-md">
+                    <span class="text-[11px] text-zinc-500 font-medium block">Total</span>
+                    <span class="text-xl sm:text-2xl font-black text-white">@Bookings.Count</span>
+                </div>
+                <div class="px-4 py-3 rounded-2xl bg-amber-500/[0.07] border border-amber-500/20 backdrop-blur-md">
+                    <span class="text-[11px] text-amber-300/80 font-medium block">Menunggu</span>
+                    <span class="text-xl sm:text-2xl font-black text-amber-400">@PendingCount</span>
+                </div>
+                <div class="px-4 py-3 rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/20 backdrop-blur-md">
+                    <span class="text-[11px] text-emerald-300/80 font-medium block">Lunas</span>
+                    <span class="text-xl sm:text-2xl font-black text-emerald-400">@ConfirmedCount</span>
+                </div>
+            </div>
         </div>
-        <button @onclick="LoadBookingsAsync"
-                class="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
-            Refresh
-        </button>
+
+        <div class="relative mt-6 pt-6 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex p-1 rounded-2xl bg-black/50 border border-white/[0.08]">
+                <button @onclick='() => ActiveTab = "ALL"' class="@GetTabClass("ALL")">
+                    Semua Pesanan
+                </button>
+                <button @onclick='() => ActiveTab = "PENDING"' class="@GetTabClass("PENDING")">
+                    Menunggu Bayar
+                    @if (PendingCount > 0)
+                    {
+                        <span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-400 text-zinc-950 font-black">
+                            @PendingCount
+                        </span>
+                    }
+                </button>
+                <button @onclick='() => ActiveTab = "HISTORY"' class="@GetTabClass("HISTORY")">
+                    Riwayat Selesai
+                </button>
+            </div>
+
+            <button @onclick="LoadBookingsAsync"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] transition">
+                <svg class="w-3.5 h-3.5 @(IsLoading ? "animate-spin" : "")" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                </svg>
+                Refresh
+            </button>
+        </div>
     </div>
 
     @if (IsLoading)
     {
-        <div class="text-center py-16 text-slate-400">Memuat daftar pesanan...</div>
+        <div class="space-y-4">
+            @for (int i = 0; i < 3; i++)
+            {
+                <div class="h-44 rounded-3xl bg-zinc-900/50 border border-white/[0.06] animate-pulse"></div>
+            }
+        </div>
     }
-    else if (Bookings.Count == 0)
+    else if (!string.IsNullOrEmpty(ErrorMessage))
     {
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center">
-            <p class="text-slate-400 mb-4">Kamu belum memiliki riwayat pemesanan kursi.</p>
-            <a href="/" class="inline-block px-5 py-2.5 rounded-xl font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
-                Lihat Jadwal Film
+        <div class="p-6 rounded-3xl bg-rose-500/10 border border-rose-500/25 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3 text-rose-200 text-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
+                <span>@ErrorMessage</span>
+            </div>
+            <button @onclick="LoadBookingsAsync" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-400 transition shrink-0">
+                Muat Ulang
+            </button>
+        </div>
+    }
+    else if (!FilteredBookings.Any())
+    {
+        <div class="rounded-3xl bg-zinc-900/40 border border-dashed border-white/15 p-14 text-center">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-amber-400/20 to-orange-500/10 border border-amber-400/20 flex items-center justify-center text-amber-400">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white">Belum ada tiket di tab ini</h3>
+            <p class="text-sm text-zinc-400 max-w-md mx-auto mt-1.5 mb-6">
+                Jelajahi film yang sedang tayang hari ini dan amankan kursi favoritmu sebelum kehabisan.
+            </p>
+            <a href="/" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 text-sm font-black shadow-lg shadow-amber-500/25 hover:brightness-110 transition">
+                Pilih Film Sekarang
             </a>
         </div>
     }
     else
     {
-        <div class="space-y-4">
-            @foreach (var item in Bookings)
+        <div class="space-y-5">
+            @foreach (var item in FilteredBookings)
             {
                 var isPendingActive = item.Status == "PENDING" && item.ExpiresAt.ToUniversalTime() > DateTime.UtcNow;
+                var isConfirmed = item.Status == "CONFIRMED" || item.Status == "PAID";
 
-                <div class="bg-slate-900 border @(isPendingActive ? "border-amber-500/40" : "border-slate-800") rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="space-y-1.5">
-                        <div class="flex items-center gap-2.5">
+                <div class="group relative rounded-3xl bg-gradient-to-r from-zinc-900/95 to-zinc-900/75 border @(isPendingActive ? "border-amber-400/35 shadow-xl shadow-amber-500/[0.06]" : "border-white/10") hover:border-white/25 transition-all duration-300 overflow-hidden">
+                    <div class="flex flex-col md:flex-row items-stretch">
+                        <!-- Left Cinematic Stub -->
+                        <div class="relative md:w-44 shrink-0 bg-gradient-to-br @(isPendingActive ? "from-amber-500/25 via-orange-600/15 to-zinc-950" : isConfirmed ? "from-emerald-500/20 via-teal-600/10 to-zinc-950" : "from-zinc-800/40 to-zinc-950") p-5 flex flex-row md:flex-col justify-between items-center md:items-start border-b md:border-b-0 md:border-r border-white/[0.07]">
+                            <span class="px-2.5 py-1 rounded-lg bg-black/50 backdrop-blur-md border border-white/10 text-[11px] font-mono font-bold text-zinc-200">
+                                #@item.BookingId.ToString()[..8].ToUpper()
+                            </span>
+
+                            <div class="my-0 md:my-auto py-1">
+                                <div class="w-11 h-11 rounded-2xl bg-white/[0.07] border border-white/10 flex items-center justify-center text-amber-400 shadow-inner">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">
+                                @item.StudioName
+                            </span>
+                        </div>
+
+                        <!-- Center Movie & Boarding Pass Info -->
+                        <div class="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    @if (isPendingActive)
+                                    {
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+                                            Menunggu Pembayaran • s/d @item.ExpiresAt.ToLocalTime().ToString("HH:mm:ss")
+                                        </span>
+                                    }
+                                    else if (isConfirmed)
+                                    {
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                            Tiket Aktif • Lunas
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                                            @(item.Status == "PENDING" ? "KADALUARSA" : item.Status)
+                                        </span>
+                                    }
+                                </div>
+
+                                <h3 class="text-xl sm:text-2xl font-black text-white tracking-tight group-hover:text-amber-300 transition">
+                                    @item.MovieTitle
+                                </h3>
+                            </div>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3 border-t border-white/[0.07]">
+                                <div>
+                                    <span class="text-[10px] uppercase tracking-wider text-zinc-500 font-bold block">Tanggal</span>
+                                    <span class="text-xs sm:text-sm font-semibold text-zinc-200">
+                                        @item.StartTime.ToLocalTime().ToString("dd MMM yyyy")
+                                    </span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] uppercase tracking-wider text-zinc-500 font-bold block">Jam Tayang</span>
+                                    <span class="text-xs sm:text-sm font-semibold text-zinc-200">
+                                        @item.StartTime.ToLocalTime().ToString("HH:mm") WIB
+                                    </span>
+                                </div>
+                                <div class="col-span-2 sm:col-span-1">
+                                    <span class="text-[10px] uppercase tracking-wider text-zinc-500 font-bold block mb-1">Nomor Kursi</span>
+                                    @if (item.Seats != null && item.Seats.Any())
+                                    {
+                                        <div class="flex flex-wrap gap-1">
+                                            @foreach (var seat in item.Seats)
+                                            {
+                                                <span class="px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 font-bold text-xs border border-amber-400/25">
+                                                    @seat
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-xs text-zinc-400">-</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Perforation Divider -->
+                        <div class="relative flex md:flex-col items-center justify-between px-4 md:px-0 md:py-4">
+                            <div class="w-5 h-5 rounded-full bg-[#06080f] -ml-6.5 md:ml-0 md:-mt-6.5 border border-white/10"></div>
+                            <div class="w-full md:w-px h-px md:h-full border-t-2 md:border-t-0 md:border-l-2 border-dashed border-white/15"></div>
+                            <div class="w-5 h-5 rounded-full bg-[#06080f] -mr-6.5 md:mr-0 md:-mb-6.5 border border-white/10"></div>
+                        </div>
+
+                        <!-- Right Stub -->
+                        <div class="p-5 sm:p-6 md:w-64 bg-black/25 flex flex-row md:flex-col justify-between items-center md:items-end gap-4 shrink-0">
+                            <div class="md:text-right">
+                                <span class="text-[10px] uppercase tracking-widest text-zinc-500 font-bold block">Total Pembayaran</span>
+                                <span class="text-xl sm:text-2xl font-black text-white tracking-tight">
+                                    Rp @item.TotalPrice.ToString("N0")
+                                </span>
+                            </div>
+
                             @if (isPendingActive)
                             {
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400/15 text-amber-400 border border-amber-400/30">
-                                    MENUNGGU PEMBAYARAN
-                                </span>
+                                <a href="/checkout/@item.BookingId"
+                                   class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 text-xs sm:text-sm font-black shadow-lg shadow-amber-500/25 hover:brightness-110 active:scale-[0.98] transition flex items-center gap-2 whitespace-nowrap">
+                                    Lanjut Bayar
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                                    </svg>
+                                </a>
                             }
-                            else if (item.Status == "CONFIRMED")
+                            else if (isConfirmed)
                             {
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                    LUNAS
-                                </span>
+                                <a href="/tickets"
+                                   class="px-5 py-3 rounded-2xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs sm:text-sm font-black shadow-md transition whitespace-nowrap">
+                                    Buka E-Ticket
+                                </a>
                             }
-                            else
-                            {
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-400">
-                                    @item.Status
-                                </span>
-                            }
-                            <span class="text-xs text-slate-500">@item.StudioName &bull; @item.StartTime.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</span>
                         </div>
-
-                        <h2 class="text-lg font-bold text-white">@item.MovieTitle</h2>
-
-                        <div class="text-sm text-slate-300">
-                            Kursi: <span class="font-bold text-amber-400">@string.Join(", ", item.Seats)</span>
-                            <span class="mx-2 text-slate-600">|</span>
-                            Total: <span class="font-semibold text-emerald-400">Rp @item.TotalPrice.ToString("N0")</span>
-                        </div>
-
-                        @if (isPendingActive)
-                        {
-                            <div class="text-xs text-rose-400 font-medium">
-                                Batas bayar sampai pukul @item.ExpiresAt.ToLocalTime().ToString("HH:mm:ss")
-                            </div>
-                        }
-                    </div>
-
-                    <div class="flex items-center gap-2 shrink-0">
-                        @if (isPendingActive)
-                        {
-                            <a href="/checkout/@item.BookingId"
-                               class="px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
-                                Lanjut Bayar
-                            </a>
-                        }
-                        else if (item.Status == "CONFIRMED")
-                        {
-                            <a href="/tickets"
-                               class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
-                                Lihat Tiket
-                            </a>
-                        }
                     </div>
                 </div>
             }
@@ -100,6 +242,18 @@
 @code {
     private List<BookingResponseDto> Bookings = new();
     private bool IsLoading = true;
+    private string? ErrorMessage;
+    private string ActiveTab = "ALL";
+
+    private int PendingCount => Bookings.Count(b => b.Status == "PENDING" && b.ExpiresAt.ToUniversalTime() > DateTime.UtcNow);
+    private int ConfirmedCount => Bookings.Count(b => b.Status == "CONFIRMED" || b.Status == "PAID");
+
+    private IEnumerable<BookingResponseDto> FilteredBookings => ActiveTab switch
+    {
+        "PENDING" => Bookings.Where(b => b.Status == "PENDING" && b.ExpiresAt.ToUniversalTime() > DateTime.UtcNow),
+        "HISTORY" => Bookings.Where(b => !(b.Status == "PENDING" && b.ExpiresAt.ToUniversalTime() > DateTime.UtcNow)),
+        _ => Bookings
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -115,8 +269,24 @@
     private async Task LoadBookingsAsync()
     {
         IsLoading = true;
-        var res = await Http.GetFromJsonAsync<ApiWrapper<List<BookingResponseDto>>>("/api/bookings/my");
-        Bookings = res?.Data ?? new();
-        IsLoading = false;
+        ErrorMessage = null;
+        try
+        {
+            var res = await Http.GetFromJsonAsync<ApiWrapper<List<BookingResponseDto>>>("/api/bookings/my");
+            Bookings = res?.Data ?? new();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Gagal memuat data pesanan: {ex.Message}";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
+
+    private string GetTabClass(string tab) =>
+        ActiveTab == tab
+            ? "px-4 py-2 rounded-xl text-xs font-bold bg-white text-zinc-950 shadow transition flex items-center"
+            : "px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition flex items-center";
 }
