@@ -1,0 +1,53 @@
+@page "/tickets"
+@inherits GuardedPage
+
+<PageTitle>Tiket Saya</PageTitle>
+
+@if (Allowed)
+{
+    <h1>Tiket Saya</h1>
+    <Alert Message="@error" Type="danger" />
+
+    @if (loading)
+    {
+        <p>Memuat...</p>
+    }
+    else if (tickets.Count == 0 && error is null)
+    {
+        <p>Belum ada tiket. <a href="movies">Pesan sekarang</a></p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var t in tickets)
+            {
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">@t.MovieTitle</h5>
+                            <div>@t.StudioName &middot; @Fmt.Local(t.StartTime)</div>
+                            <div>Kursi: <strong>@string.Join(", ", t.Seats)</strong></div>
+                            <div>Total: @Fmt.Rp(t.TotalPrice)</div>
+                            <div class="mt-2">Kode: <code>@t.TicketCode</code></div>
+                            <div class="small text-muted">Terbit @Fmt.Local(t.IssuedAt)</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<TicketDto> tickets = new();
+    private string? error;
+    private bool loading = true;
+
+    protected override async Task LoadAsync()
+    {
+        var r = await Api.GetAsync<List<TicketDto>>("api/tickets/my");
+        loading = false;
+        if (!r.Ok) { error = r.Error; return; }
+        tickets = r.Data ?? new();
+    }
+}
