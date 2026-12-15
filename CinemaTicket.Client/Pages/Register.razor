@@ -1,34 +1,95 @@
-﻿@page "/register"
-@inject ApiClient Api
+@page "/register"
+@inject HttpClient Http
 @inject NavigationManager Nav
 
-<PageTitle>Register</PageTitle>
-<h1>Daftar Akun</h1>
+<div class="max-w-md mx-auto mt-6 sm:mt-10">
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-b from-zinc-900/95 to-zinc-950 border border-white/10 p-7 sm:p-9 shadow-2xl">
+        <div class="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-amber-500/15 blur-3xl pointer-events-none"></div>
 
-<div class="card p-3" style="max-width:420px">
-    <Alert Message="@error" Type="danger" />
-    <Alert Message="@success" Type="success" />
-    <div class="mb-3"><label class="form-label">Username</label><input class="form-control" @bind="form.Username" /></div>
-    <div class="mb-3"><label class="form-label">Email</label><input class="form-control" type="email" @bind="form.Email" /></div>
-    <div class="mb-3"><label class="form-label">Password</label><input class="form-control" type="password" @bind="form.Password" /></div>
-    <button class="btn btn-primary" @onclick="Submit" disabled="@busy">@(busy ? "Memproses..." : "Daftar")</button>
-    <p class="mt-3 mb-0 small">Sudah punya akun? <a href="login">Login</a></p>
+        <div class="relative text-center mb-7">
+            <div class="w-12 h-12 mx-auto mb-3.5 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 p-[1px] shadow-lg shadow-amber-500/20">
+                <div class="w-full h-full rounded-[15px] bg-zinc-950 flex items-center justify-center text-amber-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 019.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
+                    </svg>
+                </div>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Daftar Akun Penonton</h1>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-1">Buat akun baru untuk memesan tiket bioskop</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div class="mb-5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                <span>@ErrorMessage</span>
+            </div>
+        }
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Username</label>
+                <input @bind="Username" type="text" placeholder="penonton3"
+                       class="w-full px-4 py-3 rounded-2xl bg-black/50 border border-white/10 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-400/60 transition" />
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Email</label>
+                <input @bind="Email" type="email" placeholder="penonton3@bioskop.local"
+                       class="w-full px-4 py-3 rounded-2xl bg-black/50 border border-white/10 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-400/60 transition" />
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Password</label>
+                <input @bind="Password" type="password" placeholder="Minimal 6 karakter"
+                       class="w-full px-4 py-3 rounded-2xl bg-black/50 border border-white/10 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-400/60 transition" />
+            </div>
+
+            <button @onclick="HandleRegister" disabled="@IsLoading"
+                    class="w-full py-3 rounded-2xl font-black text-sm bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 transition">
+                @(IsLoading ? "Mendaftarkan..." : "Daftar Sekarang")
+            </button>
+        </div>
+
+        <p class="mt-6 text-center text-xs sm:text-sm text-zinc-400">
+            Sudah punya akun? <a href="/login" class="text-amber-400 hover:text-amber-300 font-bold transition">Masuk</a>
+        </p>
+    </div>
 </div>
 
 @code {
-    private RegisterRequest form = new();
-    private string? error, success;
-    private bool busy;
+    private string Username = "";
+    private string Email = "";
+    private string Password = "";
+    private string? ErrorMessage;
+    private bool IsLoading;
 
-    private async Task Submit()
+    private async Task HandleRegister()
     {
-        busy = true; error = null; success = null;
-        var r = await Api.PostAsync<UserProfile>("api/auth/register", form);
-        busy = false;
-        if (!r.Ok) { error = r.Error; return; }
-        success = "Registrasi berhasil. Mengalihkan ke halaman login...";
-        StateHasChanged();
-        await Task.Delay(1200);
-        Nav.NavigateTo("login");
+        ErrorMessage = null;
+        IsLoading = true;
+
+        try
+        {
+            var res = await Http.PostAsJsonAsync("/api/auth/register", new { Username, Email, Password });
+            var body = await res.Content.ReadFromJsonAsync<ApiEnvelope<UserProfile>>();
+
+            if (res.IsSuccessStatusCode && body?.Success == true)
+            {
+                Nav.NavigateTo("/login");
+            }
+            else
+            {
+                ErrorMessage = body?.Error?.Message ?? "Registrasi gagal.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Error koneksi: {ex.Message}";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 }

@@ -1,53 +1,132 @@
 @page "/tickets"
-@inherits GuardedPage
+@inject HttpClient Http
+@inject AuthService Auth
+@inject NavigationManager Nav
 
-<PageTitle>Tiket Saya</PageTitle>
+<div class="max-w-5xl mx-auto space-y-8">
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900/95 via-zinc-900/70 to-zinc-950 border border-white/10 p-6 sm:p-8 shadow-2xl">
+        <div class="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
 
-@if (Allowed)
-{
-    <h1>Tiket Saya</h1>
-    <Alert Message="@error" Type="danger" />
+        <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/25 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    Digital Boarding Pass
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">Tiket Saya</h1>
+                <p class="text-sm text-zinc-400">Tunjukkan kode e-ticket aktif ini saat memasuki pintu studio bioskop.</p>
+            </div>
 
-    @if (loading)
+            <div class="px-4 py-3 rounded-2xl bg-black/40 border border-white/[0.08] self-start sm:self-auto">
+                <span class="text-[11px] text-zinc-500 font-medium block">E-Ticket Aktif</span>
+                <span class="text-2xl font-black text-emerald-400">@Tickets.Count</span>
+            </div>
+        </div>
+    </div>
+
+    @if (IsLoading)
     {
-        <p>Memuat...</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            @for (int i = 0; i < 2; i++)
+            {
+                <div class="h-56 rounded-3xl bg-zinc-900/50 border border-white/[0.06] animate-pulse"></div>
+            }
+        </div>
     }
-    else if (tickets.Count == 0 && error is null)
+    else if (Tickets.Count == 0)
     {
-        <p>Belum ada tiket. <a href="movies">Pesan sekarang</a></p>
+        <div class="rounded-3xl bg-zinc-900/40 border border-dashed border-white/15 p-14 text-center">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-amber-400/20 to-orange-500/10 border border-amber-400/20 flex items-center justify-center text-amber-400">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white">Kamu belum memiliki tiket aktif</h3>
+            <p class="text-sm text-zinc-400 max-w-md mx-auto mt-1.5 mb-6">
+                Pilih film yang sedang tayang, lakukan pembayaran, dan e-ticket resmi kamu akan langsung muncul di sini.
+            </p>
+            <a href="/" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/25 hover:brightness-110 transition">
+                Cari Film Sekarang
+            </a>
+        </div>
     }
     else
     {
-        <div class="row">
-            @foreach (var t in tickets)
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            @foreach (var t in Tickets)
             {
-                <div class="col-md-6 mb-3">
-                    <div class="card">
-                        <div class="card-body">
-                            <h5 class="card-title">@t.MovieTitle</h5>
-                            <div>@t.StudioName &middot; @Fmt.Local(t.StartTime)</div>
-                            <div>Kursi: <strong>@string.Join(", ", t.Seats)</strong></div>
-                            <div>Total: @Fmt.Rp(t.TotalPrice)</div>
-                            <div class="mt-2">Kode: <code>@t.TicketCode</code></div>
-                            <div class="small text-muted">Terbit @Fmt.Local(t.IssuedAt)</div>
+                <div class="group relative rounded-3xl bg-gradient-to-b from-zinc-900/95 to-zinc-950 border border-white/10 hover:border-emerald-400/40 shadow-2xl overflow-hidden flex flex-col justify-between transition">
+                    <div class="h-1.5 w-full bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400"></div>
+
+                    <div class="p-6 sm:p-7">
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                CONFIRMED
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-black/50 border border-white/10 font-mono text-xs font-bold text-zinc-300">
+                                @t.TicketCode
+                            </span>
+                        </div>
+
+                        <h2 class="text-2xl font-black text-white tracking-tight group-hover:text-amber-300 transition">@t.MovieTitle</h2>
+                        <p class="text-xs sm:text-sm text-zinc-400 mt-1.5 flex items-center gap-2">
+                            <span class="font-semibold text-zinc-300">@t.StudioName</span>
+                            <span>&bull;</span>
+                            <span>@t.StartTime.ToLocalTime().ToString("dddd, dd MMM yyyy HH:mm")</span>
+                        </p>
+                    </div>
+
+                    <!-- Ticket Perforation Cutout -->
+                    <div class="relative flex items-center justify-between px-4">
+                        <div class="w-5 h-5 rounded-full bg-[#06080f] -ml-6.5 border border-white/10"></div>
+                        <div class="w-full border-t-2 border-dashed border-white/15"></div>
+                        <div class="w-5 h-5 rounded-full bg-[#06080f] -mr-6.5 border border-white/10"></div>
+                    </div>
+
+                    <div class="p-6 sm:px-7 bg-black/30 flex items-center justify-between">
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Nomor Kursi</div>
+                            <div class="flex flex-wrap gap-1.5 mt-1">
+                                @foreach (var seat in t.Seats)
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/15 border border-amber-400/30 text-sm font-black text-amber-300">
+                                        @seat
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Total Bayar</div>
+                            <div class="text-base font-black text-white mt-0.5">Rp @t.TotalPrice.ToString("N0")</div>
                         </div>
                     </div>
                 </div>
             }
         </div>
     }
-}
+</div>
 
 @code {
-    private List<TicketDto> tickets = new();
-    private string? error;
-    private bool loading = true;
+    private List<TicketDto> Tickets = new();
+    private bool IsLoading = true;
 
-    protected override async Task LoadAsync()
+    protected override async Task OnInitializedAsync()
     {
-        var r = await Api.GetAsync<List<TicketDto>>("api/tickets/my");
-        loading = false;
-        if (!r.Ok) { error = r.Error; return; }
-        tickets = r.Data ?? new();
+        if (!Auth.IsLoggedIn)
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        try
+        {
+            var res = await Http.GetFromJsonAsync<ApiEnvelope<List<TicketDto>>>("/api/tickets/my");
+            Tickets = res?.Data ?? new();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 }
