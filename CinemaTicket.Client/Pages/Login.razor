@@ -1,4 +1,4 @@
-@page "/login"
+﻿@page "/login"
 @inject HttpClient Http
 @inject AuthService Auth
 @inject NavigationManager Nav
@@ -95,7 +95,7 @@
             if (res.IsSuccessStatusCode && body?.Success == true && body.Data is not null)
             {
                 await Auth.SetSessionAsync(body.Data);
-                Nav.NavigateTo(Auth.IsAdmin ? "/admin" : "/");
+                Nav.NavigateTo(Auth.IsAdmin ? "/admin/movies" : "/");
             }
             else
             {

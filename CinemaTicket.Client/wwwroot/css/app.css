@@ -101,3 +101,9 @@ a, .btn-link {
 code {
     color: #c02d76;
 }
+html, body {
+    background-color: #06080f;
+    color: #f4f4f5;
+    min-height: 100vh;
+    margin: 0;
+}

@@ -1,13 +1,30 @@
-@page "/checkout/{BookingId:guid}"
-@inject HttpClient Http
+﻿@page "/checkout/{BookingId:guid}"
+@inject ApiClient Api
 @inject AuthService Auth
 @inject NavigationManager Nav
 @implements IDisposable
 
-<div class="max-w-lg mx-auto">
+<div class="max-w-lg mx-auto px-4 py-8">
     @if (IsLoading)
     {
         <div class="h-96 rounded-3xl bg-zinc-900/50 border border-white/[0.06] animate-pulse"></div>
+    }
+    else if (!string.IsNullOrEmpty(FatalError) && Booking is null)
+    {
+        <div class="rounded-3xl bg-zinc-900/95 border border-rose-500/30 p-6 sm:p-8 shadow-2xl space-y-4">
+            <div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-sm">
+                @FatalError
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <a href="movies" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition">
+                    Kembali ke Jadwal Film
+                </a>
+                <button type="button" @onclick="LoadBookingAsync"
+                        class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 hover:brightness-110 transition">
+                    Coba Muat Ulang
+                </button>
+            </div>
+        </div>
     }
     else if (Booking is not null)
     {
@@ -69,7 +86,7 @@
                     <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-center text-xs sm:text-sm text-rose-200 mb-4">
                         Waktu penahanan kursi 10 menit telah habis. Kursi sudah dilepas kembali.
                     </div>
-                    <a href="/showtimes/@Booking.ShowtimeId/seats"
+                    <a href="showtimes/@Booking.ShowtimeId/seats"
                        class="block w-full py-3.5 rounded-2xl text-center font-black text-sm bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/25 hover:brightness-110 transition">
                         Pilih Kursi Ulang
                     </a>
@@ -77,12 +94,12 @@
                 else
                 {
                     <div class="space-y-3">
-                        <button @onclick="HandlePayAsync" disabled="@IsProcessing"
+                        <button type="button" @onclick="HandlePayAsync" disabled="@IsProcessing"
                                 class="w-full py-3.5 rounded-2xl font-black text-sm bg-gradient-to-r from-emerald-400 to-teal-500 text-zinc-950 shadow-lg shadow-emerald-500/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 transition">
                             @(IsProcessing ? "Memproses Pembayaran..." : "Bayar Sekarang & Terbitkan Tiket")
                         </button>
 
-                        <button @onclick="HandleCancelAsync" disabled="@IsProcessing"
+                        <button type="button" @onclick="HandleCancelAsync" disabled="@IsProcessing"
                                 class="w-full py-3 rounded-2xl font-semibold text-xs sm:text-sm bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-zinc-300 hover:text-rose-300 transition">
                             Batalkan Pesanan
                         </button>
@@ -102,6 +119,7 @@
     private bool IsExpired;
     private string RemainingText = "10:00";
     private string? ErrorMessage;
+    private string? FatalError;
     private System.Timers.Timer? _timer;
 
     protected override async Task OnInitializedAsync()
@@ -112,20 +130,44 @@
             return;
         }
 
-        var res = await Http.GetFromJsonAsync<ApiEnvelope<BookingDto>>($"/api/bookings/{BookingId}");
-        Booking = res?.Data;
-        IsLoading = false;
+        await LoadBookingAsync();
+    }
 
-        if (Booking is not null)
+    private async Task LoadBookingAsync()
+    {
+        IsLoading = true;
+        FatalError = null;
+        ErrorMessage = null;
+
+        try
         {
+            var r = await Api.GetAsync<BookingDto>($"api/bookings/{BookingId}");
+            if (!r.Ok || r.Data is null)
+            {
+                FatalError = r.Error ?? "Data pesanan tidak ditemukan atau gagal dimuat.";
+                return;
+            }
+
+            Booking = r.Data;
             UpdateCountdown();
+
+            _timer?.Stop();
+            _timer?.Dispose();
             _timer = new System.Timers.Timer(1000);
-            _timer.Elapsed += (_, _) => InvokeAsync(() =>
+            _timer.Elapsed += (_, _) => _ = InvokeAsync(() =>
             {
                 UpdateCountdown();
                 StateHasChanged();
             });
             _timer.Start();
+        }
+        catch (Exception ex)
+        {
+            FatalError = $"Terjadi kesalahan saat memuat pesanan: {ex.Message}";
+        }
+        finally
+        {
+            IsLoading = false;
         }
     }
 
@@ -147,24 +189,26 @@
 
     private async Task HandlePayAsync()
     {
+        if (Booking is null) return;
         IsProcessing = true;
         ErrorMessage = null;
 
         try
         {
-            var res = await Http.PostAsync($"/api/bookings/{BookingId}/pay", null);
-            var body = await res.Content.ReadFromJsonAsync<ApiEnvelope<TicketDto>>();
-
-            if (res.IsSuccessStatusCode && body?.Success == true)
+            var r = await Api.PostAsync<TicketDto>($"api/bookings/{BookingId}/pay", new { });
+            if (r.Ok && r.Data is not null)
             {
                 _timer?.Stop();
                 Nav.NavigateTo("/tickets");
+                return;
             }
-            else
-            {
-                ErrorMessage = body?.Error?.Message ?? "Pembayaran gagal.";
-                if ((int)res.StatusCode == 410) IsExpired = true;
-            }
+
+            ErrorMessage = r.Error ?? "Pembayaran gagal.";
+            if (r.StatusCode == 410) IsExpired = true;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Gagal memproses pembayaran: {ex.Message}";
         }
         finally
         {
@@ -174,10 +218,29 @@
 
     private async Task HandleCancelAsync()
     {
+        if (Booking is null) return;
         IsProcessing = true;
-        await Http.PostAsync($"/api/bookings/{BookingId}/cancel", null);
-        _timer?.Stop();
-        Nav.NavigateTo($"/showtimes/{Booking!.ShowtimeId}/seats");
+        ErrorMessage = null;
+
+        try
+        {
+            var r = await Api.PostAsync<object>($"api/bookings/{BookingId}/cancel", new { });
+            _timer?.Stop();
+            if (!r.Ok)
+            {
+                ErrorMessage = r.Error ?? "Gagal membatalkan pesanan.";
+                return;
+            }
+            Nav.NavigateTo($"showtimes/{Booking.ShowtimeId}/seats");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Gagal membatalkan pesanan: {ex.Message}";
+        }
+        finally
+        {
+            IsProcessing = false;
+        }
     }
 
     public void Dispose()

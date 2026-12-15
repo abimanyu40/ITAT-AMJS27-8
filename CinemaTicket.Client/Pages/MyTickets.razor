@@ -1,115 +1,205 @@
-@page "/tickets"
-@inject HttpClient Http
+﻿@page "/tickets"
+@inject ApiClient Api
 @inject AuthService Auth
 @inject NavigationManager Nav
 
-<div class="max-w-5xl mx-auto space-y-8">
-    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900/95 via-zinc-900/70 to-zinc-950 border border-white/10 p-6 sm:p-8 shadow-2xl">
-        <div class="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+        <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Riwayat & E-Ticket</span>
+            <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">Pesanan Saya</h1>
+            <p class="text-sm text-zinc-400 mt-1">Pantau pesanan yang menunggu pembayaran dan e-ticket aktif Anda.</p>
+        </div>
 
-        <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-2">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/25 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    Digital Boarding Pass
+        <div class="flex items-center gap-3">
+            @if (PendingBookings.Count > 0)
+            {
+                <div class="px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-400/25 flex items-center gap-2.5">
+                    <span class="text-xs font-semibold text-amber-200">Menunggu Bayar</span>
+                    <span class="text-xl font-black text-amber-400">@PendingBookings.Count</span>
                 </div>
-                <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">Tiket Saya</h1>
-                <p class="text-sm text-zinc-400">Tunjukkan kode e-ticket aktif ini saat memasuki pintu studio bioskop.</p>
-            </div>
-
-            <div class="px-4 py-3 rounded-2xl bg-black/40 border border-white/[0.08] self-start sm:self-auto">
-                <span class="text-[11px] text-zinc-500 font-medium block">E-Ticket Aktif</span>
-                <span class="text-2xl font-black text-emerald-400">@Tickets.Count</span>
+            }
+            <div class="px-4 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-2.5">
+                <span class="text-xs font-semibold text-zinc-400">E-Ticket Aktif</span>
+                <span class="text-2xl font-black text-emerald-400">@ActiveTicketCount</span>
             </div>
         </div>
     </div>
 
     @if (IsLoading)
     {
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-4">
             @for (int i = 0; i < 2; i++)
             {
-                <div class="h-56 rounded-3xl bg-zinc-900/50 border border-white/[0.06] animate-pulse"></div>
+                <div class="h-44 rounded-3xl bg-zinc-900/50 border border-white/[0.06] animate-pulse"></div>
             }
         </div>
     }
-    else if (Tickets.Count == 0)
+    else if (!string.IsNullOrEmpty(ErrorMessage))
     {
-        <div class="rounded-3xl bg-zinc-900/40 border border-dashed border-white/15 p-14 text-center">
-            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-amber-400/20 to-orange-500/10 border border-amber-400/20 flex items-center justify-center text-amber-400">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
-                </svg>
-            </div>
-            <h3 class="text-xl font-bold text-white">Kamu belum memiliki tiket aktif</h3>
-            <p class="text-sm text-zinc-400 max-w-md mx-auto mt-1.5 mb-6">
-                Pilih film yang sedang tayang, lakukan pembayaran, dan e-ticket resmi kamu akan langsung muncul di sini.
-            </p>
+        <div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-sm mb-6">
+            @ErrorMessage
+        </div>
+    }
+
+    @if (!IsLoading && PendingBookings.Count == 0 && CompletedItems.Count == 0 && OtherBookings.Count == 0 && string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div class="text-center py-16 px-6 rounded-3xl bg-zinc-900/50 border border-white/[0.07]">
+            <p class="text-zinc-300 font-bold text-lg mb-1">Belum ada pesanan atau tiket</p>
+            <p class="text-zinc-500 text-sm mb-6">Pilih film dan kursi favoritmu untuk mulai memesan tiket bioskop.</p>
             <a href="/" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/25 hover:brightness-110 transition">
-                Cari Film Sekarang
+                Jelajahi Jadwal Film
             </a>
         </div>
     }
-    else
+    else if (!IsLoading)
     {
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            @foreach (var t in Tickets)
-            {
-                <div class="group relative rounded-3xl bg-gradient-to-b from-zinc-900/95 to-zinc-950 border border-white/10 hover:border-emerald-400/40 shadow-2xl overflow-hidden flex flex-col justify-between transition">
-                    <div class="h-1.5 w-full bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400"></div>
-
-                    <div class="p-6 sm:p-7">
-                        <div class="flex items-center justify-between gap-2 mb-4">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                                CONFIRMED
-                            </span>
-                            <span class="px-2.5 py-1 rounded-lg bg-black/50 border border-white/10 font-mono text-xs font-bold text-zinc-300">
-                                @t.TicketCode
-                            </span>
-                        </div>
-
-                        <h2 class="text-2xl font-black text-white tracking-tight group-hover:text-amber-300 transition">@t.MovieTitle</h2>
-                        <p class="text-xs sm:text-sm text-zinc-400 mt-1.5 flex items-center gap-2">
-                            <span class="font-semibold text-zinc-300">@t.StudioName</span>
-                            <span>&bull;</span>
-                            <span>@t.StartTime.ToLocalTime().ToString("dddd, dd MMM yyyy HH:mm")</span>
-                        </p>
-                    </div>
-
-                    <!-- Ticket Perforation Cutout -->
-                    <div class="relative flex items-center justify-between px-4">
-                        <div class="w-5 h-5 rounded-full bg-[#06080f] -ml-6.5 border border-white/10"></div>
-                        <div class="w-full border-t-2 border-dashed border-white/15"></div>
-                        <div class="w-5 h-5 rounded-full bg-[#06080f] -mr-6.5 border border-white/10"></div>
-                    </div>
-
-                    <div class="p-6 sm:px-7 bg-black/30 flex items-center justify-between">
-                        <div>
-                            <div class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Nomor Kursi</div>
-                            <div class="flex flex-wrap gap-1.5 mt-1">
-                                @foreach (var seat in t.Seats)
-                                {
-                                    <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/15 border border-amber-400/30 text-sm font-black text-amber-300">
-                                        @seat
+        @if (PendingBookings.Count > 0)
+        {
+            <section class="mb-8">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">Menunggu Pembayaran</h2>
+                <div class="space-y-4">
+                    @foreach (var b in PendingBookings)
+                    {
+                        <div class="rounded-3xl bg-gradient-to-r from-amber-500/10 via-zinc-900/90 to-zinc-950 border border-amber-400/30 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                                        PENDING
                                     </span>
-                                }
+                                    <span class="text-xs text-amber-200/80">
+                                        Batas bayar: @b.ExpiresAt.ToLocalTime().ToString("HH:mm:ss") WIB
+                                    </span>
+                                </div>
+                                <h3 class="text-xl font-black text-white">@b.MovieTitle</h3>
+                                <p class="text-xs text-zinc-400">
+                                    @b.StudioName · @b.StartTime.ToLocalTime().ToString("ddd, dd MMM yyyy · HH:mm") WIB
+                                </p>
+                                <div class="flex flex-wrap gap-1.5 pt-1">
+                                    @foreach (var seat in b.Seats)
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/15 border border-amber-400/30 text-xs font-black text-amber-300">
+                                            @seat
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="flex sm:flex-col items-end justify-between gap-3 shrink-0">
+                                <div class="text-right">
+                                    <div class="text-[11px] text-zinc-400">Total Tagihan</div>
+                                    <div class="text-lg font-black text-white">Rp @b.TotalPrice.ToString("N0")</div>
+                                </div>
+                                <a href="@($"/checkout/{b.BookingId}")"
+                                   class="px-5 py-2.5 rounded-2xl font-black text-xs bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/25 hover:brightness-110 transition">
+                                    Buka Checkout & Timer
+                                </a>
                             </div>
                         </div>
-                        <div class="text-right">
-                            <div class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Total Bayar</div>
-                            <div class="text-base font-black text-white mt-0.5">Rp @t.TotalPrice.ToString("N0")</div>
-                        </div>
-                    </div>
+                    }
                 </div>
-            }
-        </div>
+            </section>
+        }
+
+        @if (CompletedItems.Count > 0)
+        {
+            <section class="mb-8">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3">E-Ticket Aktif / Pesanan Selesai</h2>
+                <div class="space-y-4">
+                    @foreach (var item in CompletedItems)
+                    {
+                        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-zinc-900/95 via-zinc-900/80 to-zinc-950 border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-xl">
+                            <div class="hidden sm:block w-1.5 self-stretch rounded-full bg-gradient-to-b from-emerald-400 to-teal-500"></div>
+
+                            <div class="flex-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                        SELESAI · AKTIF
+                                    </span>
+                                    @if (!string.IsNullOrWhiteSpace(item.TicketCode))
+                                    {
+                                        <span class="font-mono text-xs font-bold text-amber-400 tracking-wider">@item.TicketCode</span>
+                                    }
+                                </div>
+                                <h3 class="text-xl font-black text-white">@item.MovieTitle</h3>
+                                <p class="text-xs text-zinc-400">
+                                    @item.StudioName · <span class="text-zinc-200 font-semibold">@item.StartTime.ToLocalTime().ToString("ddd, dd MMM yyyy · HH:mm") WIB</span>
+                                </p>
+                                <div class="flex flex-wrap gap-1.5 pt-1">
+                                    @foreach (var s in item.Seats)
+                                    {
+                                        <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/30 text-xs font-black text-amber-300">
+                                            @s
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="sm:text-right border-t sm:border-t-0 sm:border-l border-dashed border-white/15 pt-4 sm:pt-0 sm:pl-6 flex sm:flex-col justify-between items-center sm:items-end shrink-0">
+                                <div>
+                                    <div class="text-[11px] text-zinc-500">Total Bayar</div>
+                                    <div class="text-lg font-black text-emerald-400">Rp @item.TotalPrice.ToString("N0")</div>
+                                </div>
+                                <div class="text-[11px] text-zinc-500 mt-1">
+                                    Terbit @item.IssuedOrPaidAt.ToLocalTime().ToString("dd MMM, HH:mm")
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+
+        @if (OtherBookings.Count > 0)
+        {
+            <section>
+                <h2 class="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-3">Kedaluwarsa / Dibatalkan</h2>
+                <div class="space-y-3">
+                    @foreach (var b in OtherBookings)
+                    {
+                        <div class="rounded-2xl bg-zinc-900/40 border border-white/[0.06] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-zinc-400">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-white/[0.05] text-zinc-400">
+                                        @b.Status
+                                    </span>
+                                    <span class="text-sm font-bold text-zinc-200">@b.MovieTitle</span>
+                                </div>
+                                <p class="text-xs text-zinc-500 mt-1">
+                                    @b.StudioName · Kursi: @string.Join(", ", b.Seats) · Rp @b.TotalPrice.ToString("N0")
+                                </p>
+                            </div>
+                            <a href="@($"/showtimes/{b.ShowtimeId}/seats")"
+                               class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 transition self-start sm:self-center">
+                                Pesan Ulang
+                            </a>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
     }
 </div>
 
 @code {
-    private List<TicketDto> Tickets = new();
+    private sealed class CompletedOrderView
+    {
+        public Guid BookingId { get; set; }
+        public string TicketCode { get; set; } = "";
+        public string MovieTitle { get; set; } = "";
+        public string StudioName { get; set; } = "";
+        public DateTime StartTime { get; set; }
+        public int TotalPrice { get; set; }
+        public List<string> Seats { get; set; } = new();
+        public DateTime IssuedOrPaidAt { get; set; }
+    }
+
+    private List<BookingDto> PendingBookings = new();
+    private List<CompletedOrderView> CompletedItems = new();
+    private List<BookingDto> OtherBookings = new();
+    private int ActiveTicketCount => CompletedItems.Count;
     private bool IsLoading = true;
+    private string? ErrorMessage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -119,10 +209,90 @@
             return;
         }
 
+        await LoadOrdersAsync();
+    }
+
+    private async Task LoadOrdersAsync()
+    {
+        IsLoading = true;
+        ErrorMessage = null;
+
         try
         {
-            var res = await Http.GetFromJsonAsync<ApiEnvelope<List<TicketDto>>>("/api/tickets/my");
-            Tickets = res?.Data ?? new();
+            var bookingsTask = Api.GetAsync<List<BookingDto>>("api/bookings/my");
+            var ticketsTask = Api.GetAsync<List<TicketDto>>("api/tickets/my");
+            await Task.WhenAll(bookingsTask, ticketsTask);
+
+            var bookingsRes = bookingsTask.Result;
+            var ticketsRes = ticketsTask.Result;
+
+            if (!bookingsRes.Ok && !ticketsRes.Ok)
+            {
+                ErrorMessage = bookingsRes.Error ?? ticketsRes.Error ?? "Gagal memuat riwayat pesanan.";
+                return;
+            }
+
+            var allBookings = bookingsRes.Ok && bookingsRes.Data is not null ? bookingsRes.Data : new List<BookingDto>();
+            var allTickets = ticketsRes.Ok && ticketsRes.Data is not null ? ticketsRes.Data : new List<TicketDto>();
+
+            PendingBookings = allBookings
+                .Where(b => string.Equals(b.Status, "PENDING", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(b => b.ExpiresAt)
+                .ToList();
+
+            OtherBookings = allBookings
+                .Where(b => !string.Equals(b.Status, "PENDING", StringComparison.OrdinalIgnoreCase)
+                         && !string.Equals(b.Status, "CONFIRMED", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(b => b.ExpiresAt)
+                .ToList();
+
+            var ticketByBooking = allTickets
+                .GroupBy(t => t.BookingId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var completed = new List<CompletedOrderView>();
+            var usedBookingIds = new HashSet<Guid>();
+
+            foreach (var t in allTickets)
+            {
+                usedBookingIds.Add(t.BookingId);
+                completed.Add(new CompletedOrderView
+                {
+                    BookingId = t.BookingId,
+                    TicketCode = t.TicketCode,
+                    MovieTitle = t.MovieTitle,
+                    StudioName = t.StudioName,
+                    StartTime = t.StartTime,
+                    TotalPrice = t.TotalPrice,
+                    Seats = t.Seats,
+                    IssuedOrPaidAt = t.IssuedAt
+                });
+            }
+
+            foreach (var b in allBookings.Where(x => string.Equals(x.Status, "CONFIRMED", StringComparison.OrdinalIgnoreCase)
+                                                    && !usedBookingIds.Contains(x.BookingId)))
+            {
+                var matched = ticketByBooking.GetValueOrDefault(b.BookingId);
+                completed.Add(new CompletedOrderView
+                {
+                    BookingId = b.BookingId,
+                    TicketCode = matched?.TicketCode ?? "",
+                    MovieTitle = b.MovieTitle,
+                    StudioName = b.StudioName,
+                    StartTime = b.StartTime,
+                    TotalPrice = b.TotalPrice,
+                    Seats = b.Seats,
+                    IssuedOrPaidAt = b.PaidAt ?? b.ExpiresAt
+                });
+            }
+
+            CompletedItems = completed
+                .OrderByDescending(x => x.IssuedOrPaidAt)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Terjadi kesalahan saat memuat pesanan: {ex.Message}";
         }
         finally
         {

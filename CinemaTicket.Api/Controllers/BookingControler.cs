@@ -1,4 +1,4 @@
-using CinemaTicket.Api.Data;
+﻿using CinemaTicket.Api.Data;
 using CinemaTicket.Api.DTOs;
 using CinemaTicket.Api.Helpers;
 using CinemaTicket.Api.Models;
@@ -132,6 +132,19 @@ public class BookingsController(CinemaDbContext db, IBookingExpirationService ex
 
         return StatusCode(StatusCodes.Status201Created,
             ApiResponse.Ok(dto, "Kursi berhasil ditahan selama 10 menit. Segera selesaikan pembayaran."));
+    }
+
+    [HttpGet("my")]
+    public async Task<IActionResult> GetMy()
+    {
+        var userId = User.GetUserId();
+        if (userId is null) return Unauthorized(ApiResponse.Fail("UNAUTHORIZED", "Token tidak valid."));
+        var bookings = await db.bookings.Include(b => b.Showtime).ThenInclude(s => s.Movie).Include(b => b.Showtime).ThenInclude(s => s.Studio).Include(b => b.BookingSeats).ThenInclude(bs => bs.Seat).Where(b => b.user_id == userId.Value).OrderByDescending(b => b.expires_at).ToListAsync();
+        bool changed = false; var now = DateTime.UtcNow;
+        foreach (var b in bookings.Where(x => x.status == "PENDING" && x.expires_at <= now)) { b.status = "EXPIRED"; foreach (var bs in b.BookingSeats.Where(x => x.status == "HELD")) bs.status = "RELEASED"; changed = true; }
+        if (changed) await db.SaveChangesAsync();
+        var dtos = bookings.Select(booking => new BookingResponseDto { BookingId = booking.id, ShowtimeId = booking.showtime_id, MovieTitle = booking.Showtime.Movie.title, StudioName = booking.Showtime.Studio.name, StartTime = booking.Showtime.start_time, Status = booking.status, TotalPrice = booking.total_price, ExpiresAt = booking.expires_at, PaidAt = booking.paid_at, Seats = booking.BookingSeats.OrderBy(bs => bs.Seat.row_label).ThenBy(bs => bs.Seat.seat_number).Select(bs => bs.Seat.seat_code).ToList() }).ToList();
+        return Ok(ApiResponse.Ok(dtos, "Daftar pemesanan berhasil diambil."));
     }
 
     [HttpGet("{id:guid}")]

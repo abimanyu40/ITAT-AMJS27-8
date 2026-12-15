@@ -1,4 +1,4 @@
-@inherits LayoutComponentBase
+﻿@inherits LayoutComponentBase
 @implements IDisposable
 @inject AuthService Auth
 @inject NavigationManager Nav
@@ -34,15 +34,12 @@
                 <a href="/" class="@GetNavLinkClass("/")">
                     Jadwal Film
                 </a>
-                <a href="/bookings" class="@GetNavLinkClass("/bookings")">
-                    Pesanan Saya
-                </a>
                 <a href="/tickets" class="@GetNavLinkClass("/tickets")">
-                    E-Ticket
+                    Pesanan Saya
                 </a>
                 @if (Auth.IsAdmin)
                 {
-                    <a href="/admin" class="px-4 py-1.5 rounded-full text-xs font-bold text-amber-300 bg-amber-500/15 border border-amber-400/25 hover:bg-amber-500/25 transition">
+                    <a href="/admin/movies" class="px-4 py-1.5 rounded-full text-xs font-bold text-amber-300 bg-amber-500/15 border border-amber-400/25 hover:bg-amber-500/25 transition">
                         Admin Panel
                     </a>
                 }
@@ -58,7 +55,7 @@
                             @email[0].ToString().ToUpper()
                         </div>
                     </div>
-                    <button @onclick="HandleLogout"
+                    <button type="button" @onclick="HandleLogout"
                             class="px-3.5 py-2 rounded-full text-xs font-semibold text-zinc-300 hover:text-rose-300 bg-white/[0.04] hover:bg-rose-500/15 border border-white/[0.08] hover:border-rose-500/30 transition">
                         Keluar
                     </button>
