@@ -1,5 +1,11 @@
 
 
+cd /d "D:\Project\ITDIV\ITAT"
+dotnet build CinemaTicket.sln
+dotnet run --project CinemaTicket.Api
+
+cd /d "D:\Project\ITDIV\ITAT"
+dotnet run --project CinemaTicket.Client
 
 
 SETUP
