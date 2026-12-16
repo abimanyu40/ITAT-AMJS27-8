@@ -61,4 +61,4 @@ powershell -ExecutionPolicy Bypass -File .\Script\test-concurrency.ps1
 
 - **Swagger UI:** `http://localhost:5047/swagger`
   - Login lewat `POST /api/auth/login`, salin `data.token`, lalu klik tombol **Authorize** di kanan atas Swagger untuk menguji endpoint yang butuh JWT.
-- **Detail Arsitektur, Flowchart, ERD, & Daftar Endpoint:** lihat [`PRD.md`](./PRD.md).
+- **Detail Arsitektur, Flowchart, ERD, & Daftar Endpoint:** lihat [`Arsitektur dan Rencana Kerja ITAT-1.pdf`].
