@@ -118,7 +118,7 @@ public class AdminShowtimesController(CinemaDbContext db) : ControllerBase
                 return Conflict(ApiResponse.Fail("SHOWTIME_HAS_BOOKINGS", "Studio tidak dapat diganti karena jadwal ini sudah memiliki pemesanan."));
         }
 
-        var startUtc = ToUtc(request.StartTime.Value);
+        var startUtc = ToUtc(request.StartTime!.Value);
         var endUtc = request.EndTime.HasValue
             ? ToUtc(request.EndTime.Value)
             : startUtc.AddMinutes(movie.duration_minutes);

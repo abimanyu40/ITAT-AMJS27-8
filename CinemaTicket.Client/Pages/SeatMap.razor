@@ -1,54 +1,63 @@
-﻿@page "/showtimes/{ShowtimeId:guid}/seats"
+@page "/showtimes/{ShowtimeId:guid}/seats"
 @inherits GuardedPage
 @implements IDisposable
 
-<PageTitle>Pilih Kursi</PageTitle>
+<PageTitle>Pilih Kursi - CinemaTicket</PageTitle>
 
 @if (Allowed)
 {
-    <div class="max-w-4xl mx-auto px-4 py-8">
-        <a href="movies" class="inline-flex items-center gap-1.5 text-sm font-medium text-amber-400 hover:text-amber-300 transition mb-4">&larr; Kembali ke Film &amp; Jadwal</a>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Pilih Kursi</h1>
+    <div class="max-w-4xl mx-auto space-y-6">
+        <div>
+            <a href="/" class="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-[#E5A93B] hover:text-[#F0B94D] transition-colors">
+                <span aria-hidden="true">&larr;</span> Kembali ke Jadwal Film
+            </a>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F5F2EB] mt-1">Pilih Kursi Studio</h1>
 
-        @if (data is not null)
-        {
-            <p class="text-sm text-zinc-400 mt-1 mb-5">
-                <span class="text-zinc-200 font-semibold">@data.MovieTitle</span> &middot; @data.StudioName &middot; @Fmt.Local(data.StartTime) &middot; <span class="text-amber-400 font-semibold">@Fmt.Rp(data.Price)</span> / kursi
-            </p>
-        }
+            @if (data is not null)
+            {
+                <p class="text-sm text-[#B8B1A6] mt-1.5 tabular-nums">
+                    <span class="text-[#F5F2EB] font-semibold">@data.MovieTitle</span> &middot; @data.StudioName &middot; @Fmt.Local(data.StartTime) &middot; <span class="text-[#E5A93B] font-semibold">@Fmt.Rp(data.Price)</span> / kursi
+                </p>
+            }
+        </div>
 
         <Alert Message="@error" Type="danger" />
         <Alert Message="@info" Type="info" />
 
         @if (loading)
         {
-            <div class="py-12 text-center text-zinc-400 animate-pulse">Memuat denah kursi...</div>
+            <div class="rounded-xl bg-[#161412] border border-[#2C2824] py-16 text-center text-sm text-[#B8B1A6]" aria-live="polite">
+                Memuat denah kursi studio...
+            </div>
         }
         else if (data is null || data.Seats.Count == 0)
         {
-            <div class="rounded-2xl bg-zinc-900/80 border border-zinc-800 p-8 text-center text-zinc-400">
-                Denah kursi belum tersedia.
+            <div class="rounded-xl bg-[#161412] border border-dashed border-[#2C2824] p-10 text-center space-y-1">
+                <h2 class="text-base font-bold text-[#F5F2EB]">Denah kursi belum tersedia</h2>
+                <p class="text-sm text-[#B8B1A6]">Silakan pilih jadwal lain atau muat ulang halaman.</p>
             </div>
         }
         else
         {
-            <div class="rounded-2xl bg-zinc-900/85 border border-zinc-800 p-5 sm:p-6 shadow-xl">
-                <div class="mb-6 py-2 px-4 rounded-xl bg-gradient-to-b from-amber-400/25 to-transparent border-t-2 border-amber-400 text-center text-xs font-bold tracking-[0.25em] text-amber-300 uppercase">
-                    LAYAR BIOSKOP
+            <section class="rounded-xl bg-[#161412] border border-[#2C2824] p-5 sm:p-6">
+                <div class="mb-7 py-2.5 px-4 rounded-lg bg-[#1F1C19] border-t-2 border-[#E5A93B] text-center text-xs font-bold tracking-[0.12em] text-[#E5A93B] uppercase">
+                    Layar Bioskop
                 </div>
 
-                <div class="space-y-2.5 overflow-x-auto pb-2">
+                <div class="space-y-2.5 overflow-x-auto pb-2" role="group" aria-label="Denah kursi studio">
                     @foreach (var row in data.Seats.GroupBy(s => s.RowLabel).OrderBy(g => g.Key))
                     {
-                        <div class="flex items-center justify-center gap-2 min-w-max">
-                            <span class="w-6 text-center text-xs font-bold text-zinc-400">@row.Key</span>
-                            <div class="flex items-center gap-1.5">
+                        <div class="flex items-center justify-center gap-2.5 min-w-max">
+                            <span class="w-6 text-center text-xs font-bold text-[#9E968A]" aria-hidden="true">@row.Key</span>
+                            <div class="flex items-center gap-2">
                                 @foreach (var s in row.OrderBy(x => x.SeatNumber))
                                 {
                                     var isSelected = selected.Contains(s.Id);
                                     <button type="button"
-                                            class="w-8 h-8 rounded-lg text-xs font-bold border transition @SeatClass(s, isSelected)"
+                                            class="w-11 h-11 rounded-md text-xs font-bold border tabular-nums transition-colors @SeatClass(s, isSelected)"
                                             disabled="@(s.Status != "AVAILABLE")"
+                                            aria-pressed="@isSelected.ToString().ToLowerInvariant()"
+                                            aria-label="Kursi @s.SeatCode (@s.Status)"
                                             title="@s.SeatCode - @s.Status"
                                             @onclick="() => Toggle(s)">@s.SeatNumber</button>
                                 }
@@ -57,39 +66,39 @@
                     }
                 </div>
 
-                <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-zinc-300 mt-6 pt-4 border-t border-zinc-800">
-                    <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded bg-emerald-500/15 border border-emerald-400/60"></span>Tersedia</span>
-                    <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded bg-amber-400 border border-amber-300"></span>Dipilih</span>
-                    <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded bg-amber-500/25 border border-amber-500/50"></span>Ditahan</span>
-                    <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded bg-zinc-800 border border-zinc-700"></span>Terisi</span>
+                <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-[#B8B1A6] mt-7 pt-5 border-t border-dashed border-[#2C2824]">
+                    <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded bg-emerald-950/70 border border-emerald-400/70" aria-hidden="true"></span>Tersedia</span>
+                    <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded bg-[#E5A93B] border border-[#E5A93B]" aria-hidden="true"></span>Dipilih</span>
+                    <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded bg-amber-950/70 border border-amber-500/60" aria-hidden="true"></span>Ditahan</span>
+                    <span class="inline-flex items-center gap-2"><span class="w-4 h-4 rounded bg-[#1F1C19] border border-[#2C2824]" aria-hidden="true"></span>Terisi</span>
                 </div>
-            </div>
+            </section>
 
-            <div class="mt-6 rounded-2xl bg-zinc-900/70 border border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <section class="rounded-xl bg-[#161412] border border-[#2C2824] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                    <div class="text-sm text-zinc-200">
-                        <strong class="text-white">Dipilih:</strong>
-                        <span class="text-amber-400 font-semibold">@(selected.Count == 0 ? "-" : string.Join(", ", SelectedCodes()))</span>
+                    <div class="text-sm text-[#B8B1A6] tabular-nums">
+                        <strong class="text-[#F5F2EB]">Dipilih:</strong>
+                        <span class="text-[#E5A93B] font-bold">@(selected.Count == 0 ? "-" : string.Join(", ", SelectedCodes()))</span>
                         @if (selected.Count > 0)
                         {
-                            <span class="text-zinc-300"> &middot; Total <strong class="text-white">@Fmt.Rp(data.Price * selected.Count)</strong></span>
+                            <span class="text-[#B8B1A6]"> &middot; Total <strong class="text-[#F5F2EB]">@Fmt.Rp(data.Price * selected.Count)</strong></span>
                         }
                     </div>
-                    <div class="text-xs text-zinc-500 mt-1">Denah diperbarui otomatis tiap 10 detik.</div>
+                    <div class="text-xs text-[#9E968A] mt-1">Denah diperbarui otomatis tiap 10 detik.</div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
                     <button type="button"
-                            class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 hover:bg-zinc-700 transition"
-                            @onclick="() => Reload(true)">Refresh denah</button>
+                            class="px-4 min-h-[44px] rounded-lg text-xs font-semibold bg-[#1F1C19] text-[#F5F2EB] border border-[#2C2824] hover:border-[#E5A93B]/60 transition-colors"
+                            @onclick="() => Reload(true)">Refresh Denah</button>
                     <button type="button"
-                            class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/20 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                            class="px-5 min-h-[44px] rounded-lg text-xs font-extrabold bg-[#E5A93B] hover:bg-[#F0B94D] text-[#12100E] disabled:opacity-40 transition-colors active:scale-[0.98]"
                             @onclick="Book"
                             disabled="@(selected.Count == 0 || booking)">
                         @(booking ? "Memproses..." : "Pesan & Tahan 10 Menit")
                     </button>
                 </div>
-            </div>
+            </section>
         }
     </div>
 }
@@ -136,11 +145,11 @@
         data!.Seats.Where(s => selected.Contains(s.Id)).OrderBy(s => s.RowLabel).ThenBy(s => s.SeatNumber).Select(s => s.SeatCode);
 
     private static string SeatClass(SeatDto s, bool isSelected) =>
-        isSelected ? "bg-amber-400 text-zinc-950 border-amber-300 shadow-md shadow-amber-500/25" : s.Status switch
+        isSelected ? "bg-[#E5A93B] text-[#12100E] border-[#F0B94D]" : s.Status switch
         {
-            "HELD" => "bg-amber-500/20 text-amber-300 border-amber-500/40 cursor-not-allowed",
-            "BOOKED" => "bg-zinc-800 text-zinc-500 border-zinc-700 cursor-not-allowed",
-            _ => "bg-emerald-500/15 text-emerald-300 border-emerald-400/50 hover:bg-emerald-500/25 cursor-pointer"
+            "HELD" => "bg-amber-950/70 text-amber-200 border-amber-500/50",
+            "BOOKED" => "bg-[#1F1C19] text-[#9E968A]/60 border-[#2C2824]",
+            _ => "bg-emerald-950/60 text-emerald-200 border-emerald-400/60 hover:bg-emerald-900/70 hover:border-emerald-300"
         };
 
     private async Task Book()

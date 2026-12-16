@@ -1,4 +1,4 @@
-﻿using CinemaTicket.Api.Data;
+using CinemaTicket.Api.Data;
 using CinemaTicket.Api.DTOs;
 using CinemaTicket.Api.Helpers;
 using CinemaTicket.Api.Models;
@@ -139,11 +139,36 @@ public class BookingsController(CinemaDbContext db, IBookingExpirationService ex
     {
         var userId = User.GetUserId();
         if (userId is null) return Unauthorized(ApiResponse.Fail("UNAUTHORIZED", "Token tidak valid."));
-        var bookings = await db.bookings.Include(b => b.Showtime).ThenInclude(s => s.Movie).Include(b => b.Showtime).ThenInclude(s => s.Studio).Include(b => b.BookingSeats).ThenInclude(bs => bs.Seat).Where(b => b.user_id == userId.Value).OrderByDescending(b => b.expires_at).ToListAsync();
-        bool changed = false; var now = DateTime.UtcNow;
-        foreach (var b in bookings.Where(x => x.status == "PENDING" && x.expires_at <= now)) { b.status = "EXPIRED"; foreach (var bs in b.BookingSeats.Where(x => x.status == "HELD")) bs.status = "RELEASED"; changed = true; }
-        if (changed) await db.SaveChangesAsync();
-        var dtos = bookings.Select(booking => new BookingResponseDto { BookingId = booking.id, ShowtimeId = booking.showtime_id, MovieTitle = booking.Showtime.Movie.title, StudioName = booking.Showtime.Studio.name, StartTime = booking.Showtime.start_time, Status = booking.status, TotalPrice = booking.total_price, ExpiresAt = booking.expires_at, PaidAt = booking.paid_at, Seats = booking.BookingSeats.OrderBy(bs => bs.Seat.row_label).ThenBy(bs => bs.Seat.seat_number).Select(bs => bs.Seat.seat_code).ToList() }).ToList();
+
+        await expirationService.ReleaseAllExpiredAsync();
+
+        var bookings = await db.bookings
+            .AsNoTracking()
+            .Include(b => b.Showtime).ThenInclude(s => s.Movie)
+            .Include(b => b.Showtime).ThenInclude(s => s.Studio)
+            .Include(b => b.BookingSeats).ThenInclude(bs => bs.Seat)
+            .Where(b => b.user_id == userId.Value)
+            .OrderByDescending(b => b.expires_at)
+            .ToListAsync();
+
+        var dtos = bookings.Select(booking => new BookingResponseDto
+        {
+            BookingId = booking.id,
+            ShowtimeId = booking.showtime_id,
+            MovieTitle = booking.Showtime.Movie.title,
+            StudioName = booking.Showtime.Studio.name,
+            StartTime = booking.Showtime.start_time,
+            Status = booking.status,
+            TotalPrice = booking.total_price,
+            ExpiresAt = booking.expires_at,
+            PaidAt = booking.paid_at,
+            Seats = booking.BookingSeats
+                .OrderBy(bs => bs.Seat.row_label)
+                .ThenBy(bs => bs.Seat.seat_number)
+                .Select(bs => bs.Seat.seat_code)
+                .ToList()
+        }).ToList();
+
         return Ok(ApiResponse.Ok(dtos, "Daftar pemesanan berhasil diambil."));
     }
 
@@ -154,7 +179,10 @@ public class BookingsController(CinemaDbContext db, IBookingExpirationService ex
         if (userId is null)
             return Unauthorized(ApiResponse.Fail("UNAUTHORIZED", "Token tidak valid."));
 
+        await expirationService.ReleaseAllExpiredAsync();
+
         var booking = await db.bookings
+            .AsNoTracking()
             .Include(b => b.Showtime).ThenInclude(s => s.Movie)
             .Include(b => b.Showtime).ThenInclude(s => s.Studio)
             .Include(b => b.BookingSeats).ThenInclude(bs => bs.Seat)
@@ -166,14 +194,6 @@ public class BookingsController(CinemaDbContext db, IBookingExpirationService ex
         if (booking.user_id != userId.Value && User.GetRole() != "ADMIN")
             return StatusCode(StatusCodes.Status403Forbidden,
                 ApiResponse.Fail("FORBIDDEN", "Anda tidak memiliki izin mengakses pemesanan ini."));
-
-        if (booking.status == "PENDING" && booking.expires_at <= DateTime.UtcNow)
-        {
-            booking.status = "EXPIRED";
-            foreach (var bs in booking.BookingSeats.Where(x => x.status == "HELD"))
-                bs.status = "RELEASED";
-            await db.SaveChangesAsync();
-        }
 
         var dto = new BookingResponseDto
         {

@@ -1,54 +1,56 @@
-﻿@page "/tickets"
+@page "/tickets"
 @inject ApiClient Api
 @inject AuthService Auth
 @inject NavigationManager Nav
 
-<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+<PageTitle>Pesanan Saya - CinemaTicket</PageTitle>
+
+<div class="max-w-4xl mx-auto space-y-8">
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#2C2824] pb-6">
         <div>
-            <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Riwayat & E-Ticket</span>
-            <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">Pesanan Saya</h1>
-            <p class="text-sm text-zinc-400 mt-1">Pantau pesanan yang menunggu pembayaran dan e-ticket aktif Anda.</p>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-[#F5F2EB] tracking-tight">Pesanan Saya</h1>
+            <p class="text-sm text-[#B8B1A6] mt-1">Pantau pesanan yang menunggu pembayaran dan e-ticket aktif Anda.</p>
         </div>
 
         <div class="flex items-center gap-3">
             @if (PendingBookings.Count > 0)
             {
-                <div class="px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-400/25 flex items-center gap-2.5">
-                    <span class="text-xs font-semibold text-amber-200">Menunggu Bayar</span>
-                    <span class="text-xl font-black text-amber-400">@PendingBookings.Count</span>
+                <div class="px-4 py-2 rounded-lg bg-[#161412] border border-[#E5A93B]/50 flex items-center gap-2.5">
+                    <span class="text-xs font-semibold text-[#B8B1A6]">Menunggu Bayar</span>
+                    <span class="text-lg font-extrabold text-[#E5A93B] tabular-nums">@PendingBookings.Count</span>
                 </div>
             }
-            <div class="px-4 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-2.5">
-                <span class="text-xs font-semibold text-zinc-400">E-Ticket Aktif</span>
-                <span class="text-2xl font-black text-emerald-400">@ActiveTicketCount</span>
+            <div class="px-4 py-2 rounded-lg bg-[#161412] border border-[#2C2824] flex items-center gap-2.5">
+                <span class="text-xs font-semibold text-[#B8B1A6]">E-Ticket Aktif</span>
+                <span class="text-lg font-extrabold text-emerald-300 tabular-nums">@ActiveTicketCount</span>
             </div>
         </div>
     </div>
 
     @if (IsLoading)
     {
-        <div class="space-y-4">
+        <div class="space-y-4" aria-live="polite">
+            <p class="text-sm text-[#B8B1A6]">Memuat riwayat pesanan dan e-ticket...</p>
             @for (int i = 0; i < 2; i++)
             {
-                <div class="h-44 rounded-3xl bg-zinc-900/50 border border-white/[0.06] animate-pulse"></div>
+                <div class="h-36 rounded-xl bg-[#161412] border border-[#2C2824] animate-pulse"></div>
             }
         </div>
     }
     else if (!string.IsNullOrEmpty(ErrorMessage))
     {
-        <div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-sm mb-6">
+        <div role="alert" class="p-4 rounded-lg bg-rose-950/70 border border-rose-500/40 text-rose-200 text-sm">
             @ErrorMessage
         </div>
     }
 
     @if (!IsLoading && PendingBookings.Count == 0 && CompletedItems.Count == 0 && OtherBookings.Count == 0 && string.IsNullOrEmpty(ErrorMessage))
     {
-        <div class="text-center py-16 px-6 rounded-3xl bg-zinc-900/50 border border-white/[0.07]">
-            <p class="text-zinc-300 font-bold text-lg mb-1">Belum ada pesanan atau tiket</p>
-            <p class="text-zinc-500 text-sm mb-6">Pilih film dan kursi favoritmu untuk mulai memesan tiket bioskop.</p>
-            <a href="/" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/25 hover:brightness-110 transition">
-                Jelajahi Jadwal Film
+        <div class="text-center py-14 px-6 rounded-xl bg-[#161412] border border-dashed border-[#2C2824]">
+            <h2 class="text-[#F5F2EB] font-bold text-lg mb-1">Belum ada pesanan atau tiket</h2>
+            <p class="text-[#B8B1A6] text-sm mb-6">Pilih film dan kursi favorit Anda untuk mulai memesan tiket bioskop.</p>
+            <a href="/" class="inline-flex items-center justify-center px-6 min-h-[44px] rounded-lg font-bold text-sm bg-[#E5A93B] hover:bg-[#F0B94D] text-[#12100E] transition-colors">
+                Lihat Jadwal Film
             </a>
         </div>
     }
@@ -56,46 +58,46 @@
     {
         @if (PendingBookings.Count > 0)
         {
-            <section class="mb-8">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">Menunggu Pembayaran</h2>
+            <section class="space-y-3">
+                <h2 class="text-sm font-bold text-[#E5A93B]">Menunggu Pembayaran (@PendingBookings.Count)</h2>
                 <div class="space-y-4">
                     @foreach (var b in PendingBookings)
                     {
-                        <div class="rounded-3xl bg-gradient-to-r from-amber-500/10 via-zinc-900/90 to-zinc-950 border border-amber-400/30 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div class="space-y-1.5">
+                        <article class="rounded-xl bg-[#161412] border border-[#E5A93B]/50 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-2">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                                        PENDING
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#E5A93B]/15 text-[#E5A93B] border border-[#E5A93B]/40">
+                                        Menunggu Bayar
                                     </span>
-                                    <span class="text-xs text-amber-200/80">
+                                    <span class="text-xs text-[#B8B1A6] tabular-nums">
                                         Batas bayar: @b.ExpiresAt.ToLocalTime().ToString("HH:mm:ss") WIB
                                     </span>
                                 </div>
-                                <h3 class="text-xl font-black text-white">@b.MovieTitle</h3>
-                                <p class="text-xs text-zinc-400">
+                                <h3 class="text-xl font-bold text-[#F5F2EB]">@b.MovieTitle</h3>
+                                <p class="text-xs text-[#B8B1A6] tabular-nums">
                                     @b.StudioName · @b.StartTime.ToLocalTime().ToString("ddd, dd MMM yyyy · HH:mm") WIB
                                 </p>
                                 <div class="flex flex-wrap gap-1.5 pt-1">
                                     @foreach (var seat in b.Seats)
                                     {
-                                        <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/15 border border-amber-400/30 text-xs font-black text-amber-300">
+                                        <span class="px-2.5 py-0.5 rounded-md bg-[#1F1C19] border border-[#E5A93B]/40 text-xs font-bold text-[#E5A93B] tabular-nums">
                                             @seat
                                         </span>
                                     }
                                 </div>
                             </div>
 
-                            <div class="flex sm:flex-col items-end justify-between gap-3 shrink-0">
-                                <div class="text-right">
-                                    <div class="text-[11px] text-zinc-400">Total Tagihan</div>
-                                    <div class="text-lg font-black text-white">Rp @b.TotalPrice.ToString("N0")</div>
+                            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-3 pt-4 sm:pt-0 border-t sm:border-t-0 sm:border-l border-dashed border-[#2C2824] sm:pl-6 shrink-0">
+                                <div class="sm:text-right">
+                                    <div class="text-xs text-[#9E968A]">Total Tagihan</div>
+                                    <div class="text-lg font-extrabold text-[#F5F2EB] tabular-nums">Rp @b.TotalPrice.ToString("N0")</div>
                                 </div>
                                 <a href="@($"/checkout/{b.BookingId}")"
-                                   class="px-5 py-2.5 rounded-2xl font-black text-xs bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/25 hover:brightness-110 transition">
-                                    Buka Checkout & Timer
+                                   class="inline-flex items-center justify-center px-5 min-h-[44px] rounded-lg font-bold text-xs bg-[#E5A93B] hover:bg-[#F0B94D] text-[#12100E] transition-colors">
+                                    Lanjutkan Pembayaran
                                 </a>
                             </div>
-                        </div>
+                        </article>
                     }
                 </div>
             </section>
@@ -103,48 +105,46 @@
 
         @if (CompletedItems.Count > 0)
         {
-            <section class="mb-8">
-                <h2 class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3">E-Ticket Aktif / Pesanan Selesai</h2>
+            <section class="space-y-3">
+                <h2 class="text-sm font-bold text-emerald-300">E-Ticket Aktif (@CompletedItems.Count)</h2>
                 <div class="space-y-4">
                     @foreach (var item in CompletedItems)
                     {
-                        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-zinc-900/95 via-zinc-900/80 to-zinc-950 border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-xl">
-                            <div class="hidden sm:block w-1.5 self-stretch rounded-full bg-gradient-to-b from-emerald-400 to-teal-500"></div>
-
+                        <article class="rounded-xl bg-[#161412] border border-[#2C2824] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                             <div class="flex-1 space-y-2">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                        SELESAI · AKTIF
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-950/70 text-emerald-200 border border-emerald-500/40">
+                                        E-Ticket Aktif
                                     </span>
                                     @if (!string.IsNullOrWhiteSpace(item.TicketCode))
                                     {
-                                        <span class="font-mono text-xs font-bold text-amber-400 tracking-wider">@item.TicketCode</span>
+                                        <span class="font-mono text-xs font-semibold text-[#E5A93B]">@item.TicketCode</span>
                                     }
                                 </div>
-                                <h3 class="text-xl font-black text-white">@item.MovieTitle</h3>
-                                <p class="text-xs text-zinc-400">
-                                    @item.StudioName · <span class="text-zinc-200 font-semibold">@item.StartTime.ToLocalTime().ToString("ddd, dd MMM yyyy · HH:mm") WIB</span>
+                                <h3 class="text-xl font-bold text-[#F5F2EB]">@item.MovieTitle</h3>
+                                <p class="text-xs text-[#B8B1A6] tabular-nums">
+                                    @item.StudioName · <span class="text-[#F5F2EB] font-semibold">@item.StartTime.ToLocalTime().ToString("ddd, dd MMM yyyy · HH:mm") WIB</span>
                                 </p>
                                 <div class="flex flex-wrap gap-1.5 pt-1">
                                     @foreach (var s in item.Seats)
                                     {
-                                        <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/30 text-xs font-black text-amber-300">
+                                        <span class="px-2.5 py-1 rounded-md bg-[#1F1C19] border border-[#E5A93B]/40 text-xs font-bold text-[#E5A93B] tabular-nums">
                                             @s
                                         </span>
                                     }
                                 </div>
                             </div>
 
-                            <div class="sm:text-right border-t sm:border-t-0 sm:border-l border-dashed border-white/15 pt-4 sm:pt-0 sm:pl-6 flex sm:flex-col justify-between items-center sm:items-end shrink-0">
+                            <div class="sm:text-right border-t sm:border-t-0 sm:border-l border-dashed border-[#2C2824] pt-4 sm:pt-0 sm:pl-6 flex sm:flex-col justify-between items-center sm:items-end shrink-0">
                                 <div>
-                                    <div class="text-[11px] text-zinc-500">Total Bayar</div>
-                                    <div class="text-lg font-black text-emerald-400">Rp @item.TotalPrice.ToString("N0")</div>
+                                    <div class="text-xs text-[#9E968A]">Total Bayar</div>
+                                    <div class="text-lg font-extrabold text-emerald-300 tabular-nums">Rp @item.TotalPrice.ToString("N0")</div>
                                 </div>
-                                <div class="text-[11px] text-zinc-500 mt-1">
+                                <div class="text-xs text-[#9E968A] mt-1 tabular-nums">
                                     Terbit @item.IssuedOrPaidAt.ToLocalTime().ToString("dd MMM, HH:mm")
                                 </div>
                             </div>
-                        </div>
+                        </article>
                     }
                 </div>
             </section>
@@ -152,28 +152,28 @@
 
         @if (OtherBookings.Count > 0)
         {
-            <section>
-                <h2 class="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-3">Kedaluwarsa / Dibatalkan</h2>
+            <section class="space-y-3">
+                <h2 class="text-sm font-bold text-[#9E968A]">Kedaluwarsa &amp; Dibatalkan (@OtherBookings.Count)</h2>
                 <div class="space-y-3">
                     @foreach (var b in OtherBookings)
                     {
-                        <div class="rounded-2xl bg-zinc-900/40 border border-white/[0.06] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-zinc-400">
+                        <article class="rounded-xl bg-[#161412] border border-[#2C2824] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-white/[0.05] text-zinc-400">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-[#1F1C19] text-[#B8B1A6] border border-[#2C2824]">
                                         @b.Status
                                     </span>
-                                    <span class="text-sm font-bold text-zinc-200">@b.MovieTitle</span>
+                                    <span class="text-sm font-bold text-[#F5F2EB]">@b.MovieTitle</span>
                                 </div>
-                                <p class="text-xs text-zinc-500 mt-1">
+                                <p class="text-xs text-[#9E968A] mt-1 tabular-nums">
                                     @b.StudioName · Kursi: @string.Join(", ", b.Seats) · Rp @b.TotalPrice.ToString("N0")
                                 </p>
                             </div>
                             <a href="@($"/showtimes/{b.ShowtimeId}/seats")"
-                               class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 transition self-start sm:self-center">
+                               class="inline-flex items-center justify-center px-4 min-h-[44px] rounded-lg text-xs font-semibold bg-[#1F1C19] hover:bg-[#2A2622] text-[#F5F2EB] border border-[#2C2824] transition-colors self-start sm:self-center">
                                 Pesan Ulang
                             </a>
-                        </div>
+                        </article>
                     }
                 </div>
             </section>

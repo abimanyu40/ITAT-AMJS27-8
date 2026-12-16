@@ -32,7 +32,7 @@ public class GlobalExceptionMiddleware(
             {
                 "uq_active_showtime_seat" => ("SEAT_ALREADY_TAKEN", "Kursi sudah diambil oleh penonton lain."),
                 "IX_users_email" => ("EMAIL_ALREADY_EXISTS", "Email sudah terdaftar."),
-                "IX_users_username" => ("USERNAME_ALREADY_EXISTS", "Username sudah diguakan."),
+                "IX_users_username" => ("USERNAME_ALREADY_EXISTS", "Username sudah digunakan."),
                 _ => ("CONFLICT", "Data konflik dengan data yang sudah ada.")
             };
 
@@ -41,7 +41,7 @@ public class GlobalExceptionMiddleware(
         catch (Exception ex)
         {
             logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
-            var message = env.IsDevelopment() ? ex.Message : "Terjadi kesalhan pada server.";
+            var message = env.IsDevelopment() ? ex.Message : "Terjadi kesalahan pada server.";
             await WriteErrorAsync(context, StatusCodes.Status500InternalServerError, "INTERNAL_SERVER_ERROR", message);
         }
     }

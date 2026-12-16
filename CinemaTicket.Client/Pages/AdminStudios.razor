@@ -1,49 +1,49 @@
-﻿@page "/admin/studios"
+@page "/admin/studios"
 @inherits GuardedPage
 
-<PageTitle>Kelola Studio</PageTitle>
+<PageTitle>Kelola Studio - CinemaTicket</PageTitle>
 
 @if (Allowed)
 {
-    <div class="max-w-6xl mx-auto px-4 py-8 space-y-6">
-        <div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Kelola Studio</h1>
-            <p class="text-sm text-zinc-400 mt-1">Atur studio bioskop, jumlah baris, dan kapasitas kursi per baris.</p>
+    <div class="space-y-6">
+        <div class="border-b border-[#2C2824] pb-5">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F5F2EB]">Kelola Studio</h1>
+            <p class="text-sm text-[#B8B1A6] mt-1">Atur studio bioskop, jumlah baris, dan kapasitas kursi per baris.</p>
         </div>
 
         <Alert Message="@error" Type="danger" />
         <Alert Message="@ok" Type="success" />
 
-        <div class="rounded-2xl bg-zinc-900/85 border border-zinc-800 p-5 sm:p-6 shadow-xl">
-            <h2 class="text-lg font-bold text-white mb-4">@(editId is null ? "Tambah Studio" : "Edit Studio")</h2>
+        <section class="rounded-xl bg-[#161412] border border-[#2C2824] p-5 sm:p-6">
+            <h2 class="text-lg font-bold text-[#F5F2EB] mb-4">@(editId is null ? "Tambah Studio" : "Edit Studio")</h2>
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
                 <div class="md:col-span-6">
-                    <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Nama</label>
-                    <input class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400" @bind="form.Name" />
+                    <label for="studio-name" class="block text-xs font-semibold text-[#B8B1A6] mb-1.5">Nama</label>
+                    <input id="studio-name" class="w-full min-h-[44px] rounded-lg bg-[#1F1C19] border border-[#2C2824] px-3.5 py-2.5 text-sm text-[#F5F2EB] focus:border-[#E5A93B] transition-colors" @bind="form.Name" />
                 </div>
                 <div class="md:col-span-3">
-                    <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Jumlah baris (A-Z)</label>
-                    <input type="number" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400" @bind="form.TotalRows" />
+                    <label for="studio-rows" class="block text-xs font-semibold text-[#B8B1A6] mb-1.5">Jumlah baris (A-Z)</label>
+                    <input id="studio-rows" type="number" class="w-full min-h-[44px] rounded-lg bg-[#1F1C19] border border-[#2C2824] px-3.5 py-2.5 text-sm text-[#F5F2EB] tabular-nums focus:border-[#E5A93B] transition-colors" @bind="form.TotalRows" />
                 </div>
                 <div class="md:col-span-3">
-                    <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Kursi per baris</label>
-                    <input type="number" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400" @bind="form.SeatsPerRow" />
+                    <label for="studio-seats-per-row" class="block text-xs font-semibold text-[#B8B1A6] mb-1.5">Kursi per baris</label>
+                    <input id="studio-seats-per-row" type="number" class="w-full min-h-[44px] rounded-lg bg-[#1F1C19] border border-[#2C2824] px-3.5 py-2.5 text-sm text-[#F5F2EB] tabular-nums focus:border-[#E5A93B] transition-colors" @bind="form.SeatsPerRow" />
                 </div>
             </div>
-            <div class="text-xs text-zinc-500 mt-3">Kursi (A1, A2, ...) dibuat otomatis oleh backend.</div>
-            <div class="mt-5 flex items-center gap-3">
-                <button type="button" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-zinc-950 shadow-lg shadow-amber-500/20 hover:brightness-110 disabled:opacity-40 transition" @onclick="Save" disabled="@busy">Simpan</button>
+            <p class="text-xs text-[#9E968A] mt-3">Kursi (A1, A2, ...) dibuat otomatis oleh backend.</p>
+            <div class="mt-5 flex flex-wrap items-center gap-3">
+                <button type="button" class="px-5 min-h-[44px] rounded-lg text-xs font-extrabold bg-[#E5A93B] hover:bg-[#F0B94D] text-[#12100E] disabled:opacity-40 active:scale-[0.98] transition-colors" @onclick="Save" disabled="@busy">Simpan</button>
                 @if (editId is not null)
                 {
-                    <button type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition" @onclick="Reset">Batal edit</button>
+                    <button type="button" class="px-4 min-h-[44px] rounded-lg text-xs font-semibold bg-[#1F1C19] text-[#F5F2EB] border border-[#2C2824] hover:border-[#E5A93B]/60 transition-colors" @onclick="Reset">Batal Edit</button>
                 }
             </div>
-        </div>
+        </section>
 
-        <div class="rounded-2xl bg-zinc-900/85 border border-zinc-800 overflow-x-auto shadow-xl">
+        <section class="rounded-xl bg-[#161412] border border-[#2C2824] overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
-                    <tr class="border-b border-zinc-800 bg-zinc-950/60 text-xs uppercase tracking-wider text-zinc-400">
+                    <tr class="border-b border-[#2C2824] bg-[#1F1C19] text-xs font-semibold text-[#B8B1A6]">
                         <th class="py-3.5 px-4">Nama</th>
                         <th class="py-3.5 px-4">Baris</th>
                         <th class="py-3.5 px-4">Kursi/baris</th>
@@ -51,23 +51,36 @@
                         <th class="py-3.5 px-4 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-800/80">
-                    @foreach (var s in studios)
+                <tbody class="divide-y divide-[#2C2824]">
+                    @if (studios.Count == 0)
                     {
-                        <tr class="hover:bg-zinc-800/40 transition">
-                            <td class="py-3.5 px-4 font-semibold text-white">@s.Name</td>
-                            <td class="py-3.5 px-4 text-zinc-300">@s.TotalRows</td>
-                            <td class="py-3.5 px-4 text-zinc-300">@s.SeatsPerRow</td>
-                            <td class="py-3.5 px-4 font-semibold text-amber-400">@s.TotalSeats</td>
-                            <td class="py-3.5 px-4 text-right space-x-2">
-                                <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30 hover:bg-amber-500/25 transition" @onclick="() => Edit(s)">Edit</button>
-                                <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-400/30 hover:bg-rose-500/25 transition" @onclick="() => Delete(s)">Hapus</button>
+                        <tr>
+                            <td colspan="5" class="py-10 px-4 text-center text-sm text-[#9E968A]">
+                                Belum ada studio terdaftar. Gunakan formulir di atas untuk menambahkan studio baru.
                             </td>
                         </tr>
                     }
+                    else
+                    {
+                        @foreach (var s in studios)
+                        {
+                            <tr class="hover:bg-[#1F1C19]/60 transition-colors">
+                                <td class="py-3 px-4 font-semibold text-[#F5F2EB]">@s.Name</td>
+                                <td class="py-3 px-4 text-[#B8B1A6] tabular-nums">@s.TotalRows</td>
+                                <td class="py-3 px-4 text-[#B8B1A6] tabular-nums">@s.SeatsPerRow</td>
+                                <td class="py-3 px-4 font-bold text-[#E5A93B] tabular-nums">@s.TotalSeats</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="inline-flex items-center gap-2">
+                                        <button type="button" class="px-3.5 min-h-[44px] rounded-lg text-xs font-semibold bg-[#1F1C19] text-[#E5A93B] border border-[#E5A93B]/40 hover:bg-[#E5A93B] hover:text-[#12100E] transition-colors" @onclick="() => Edit(s)">Edit</button>
+                                        <button type="button" class="px-3.5 min-h-[44px] rounded-lg text-xs font-semibold bg-rose-950/60 text-rose-200 border border-rose-500/40 hover:bg-rose-900/70 transition-colors" @onclick="() => Delete(s)">Hapus</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
                 </tbody>
             </table>
-        </div>
+        </section>
     </div>
 }
 

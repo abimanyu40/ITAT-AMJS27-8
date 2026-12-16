@@ -1,9 +1,17 @@
-﻿@if (!string.IsNullOrWhiteSpace(Message))
+@if (!string.IsNullOrWhiteSpace(Message))
 {
-    <div class="alert alert-@Type" role="alert">@Message</div>
+    <div class="rounded-lg border px-4 py-3 text-sm font-medium @AlertClass" role="alert">@Message</div>
 }
 
 @code {
     [Parameter] public string? Message { get; set; }
     [Parameter] public string Type { get; set; } = "danger";
+
+    private string AlertClass => Type?.ToLowerInvariant() switch
+    {
+        "success" => "bg-emerald-950/70 border-emerald-500/40 text-emerald-200",
+        "info" => "bg-[#1F1C19] border-[#E5A93B]/40 text-[#F5E2B8]",
+        "warning" => "bg-amber-950/70 border-amber-500/40 text-amber-200",
+        _ => "bg-rose-950/70 border-rose-500/40 text-rose-200"
+    };
 }

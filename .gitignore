@@ -22,3 +22,11 @@ step_by_step.txt
 Thumbs.db
 node_modules/
 **/node_modules/
+
+# Local notes, design docs & audit reports
+catatan.txt
+DESIGN.md
+PRD.md
+PRD.txt
+anti-slop/
+

@@ -8,37 +8,40 @@
 
 ```mermaid
 flowchart TD
-    Landing(["User membuka Aplikasi Web"]) --> AuthCheck{"Sudah Login?"}
-    AuthCheck -->|"Belum"| LoginPage["Halaman Login / Register"]
+    Landing(["User membuka Aplikasi Web (/)"]) --> PublicHome["Halaman Daftar Film & Jadwal Tayang (GET /api/movies & /api/showtimes)"]
+    PublicHome --> PilihAksi{"Pilih Jadwal atau Masuk?"}
+    PilihAksi -->|"Klik Masuk / Daftar"| LoginPage["Halaman Login / Register"]
+    PilihAksi -->|"Pilih Jadwal Tayang"| AuthCheck{"Sudah Login?"}
+
+    AuthCheck -->|"Belum"| LoginPage
     LoginPage --> SubmitAuth["POST /api/auth/login atau /register"]
     SubmitAuth --> AuthValid{"Kredensial Valid?"}
     AuthValid -->|"Tidak"| ErrLogin["Tampilkan pesan error validasi"]
     AuthValid -->|"Ya"| RoleCheck{"Cek Role dari JWT"}
 
-    AuthCheck -->|"Sudah"| RoleCheck
-
-    RoleCheck -->|"ADMIN"| AdminDash["Dashboard Admin"]
+    RoleCheck -->|"ADMIN"| AdminDash["Admin Panel (/admin/movies)"]
     AdminDash --> AdminMenu{"Pilih Menu Admin"}
     AdminMenu -->|"Kelola Film"| CrudMovie["CRUD Film (/api/admin/movies)"]
     AdminMenu -->|"Kelola Studio"| CrudStudio["CRUD Studio & Auto-Generate Kursi (/api/admin/studios)"]
     AdminMenu -->|"Kelola Jadwal"| CrudShowtime["CRUD Jadwal Tayang (/api/admin/showtimes)"]
 
-    RoleCheck -->|"USER (Penonton)"| UserHome["Halaman Daftar Film & Jadwal Tayang"]
-    UserHome --> PilihJadwal["Pilih Film & Jadwal Tayang"]
-    PilihJadwal --> DenahKursi["Lihat Denah Kursi (GET /api/showtimes/:id/seats)"]
+    RoleCheck -->|"USER (Penonton)"| PublicHome
+
+    AuthCheck -->|"Sudah"| DenahKursi["Lihat Denah Kursi (GET /api/showtimes/:id/seats)"]
     DenahKursi --> PilihKursi["Pilih Kursi AVAILABLE lalu klik Pesan"]
     PilihKursi --> PostBooking["POST /api/bookings (Hold 10 Menit)"]
     PostBooking --> CekBentrok{"Sukses 201 atau Bentrok 409?"}
     CekBentrok -->|"409 Conflict"| ShowErr["Tampilkan pesan Kursi sudah diambil + Auto-Refresh Denah"]
     ShowErr --> DenahKursi
-    CekBentrok -->|"201 Created"| Checkout["Halaman Pembayaran + Countdown Timer 10 Menit"]
+    CekBentrok -->|"201 Created"| Checkout["Halaman Checkout + Countdown Timer 10 Menit (/checkout/:id)"]
     Checkout --> AksiBayar{"Aksi Penonton"}
     AksiBayar -->|"Batalkan"| CancelReq["POST /api/bookings/:id/cancel -> Kursi RELEASED"]
     AksiBayar -->|"Bayar"| PayReq["POST /api/bookings/:id/pay"]
     PayReq --> CekExp{"Masih dalam 10 menit?"}
     CekExp -->|"Sudah Expired (410 Gone)"| ShowExp["Tampilkan Waktu Pemesanan Habis"]
     ShowExp --> DenahKursi
-    CekExp -->|"Valid (200 OK)"| TiketSaya["Halaman Tiket Saya (GET /api/tickets/my)"]
+    CekExp -->|"Valid (200 OK)"| PesananSaya["Halaman Pesanan Saya (/tickets: GET /api/bookings/my & /api/tickets/my)"]
+    PesananSaya -->|"Lanjutkan Pending"| Checkout
 ```
 
 ### 1.2 Flowchart Kasus Khusus (2 Penonton Memilih Kursi yang Sama Bersamaan)
@@ -221,6 +224,7 @@ Semua endpoint menggunakan format JSON standar (`{ success, data, message }` ata
 | `GET` | `/api/showtimes` | Public | Daftar jadwal tayang (filter opsional `movieId` / `date`) | `200` |
 | `GET` | `/api/showtimes/:id/seats` | `USER`, `ADMIN` | Denah kursi jadwal tayang + status (`AVAILABLE`, `HELD`, `BOOKED`) | `200`, `404` |
 | `POST` | `/api/bookings` | `USER`, `ADMIN` | Memesan & menahan kursi selama 10 menit (titik kritis concurrency) | `201`, `400`, `404`, `409` |
+| `GET` | `/api/bookings/my` | `USER`, `ADMIN` | Daftar seluruh riwayat pemesanan user yang login (`PENDING`, `CONFIRMED`, `EXPIRED`, `CANCELLED`) | `200`, `401` |
 | `GET` | `/api/bookings/:id` | Owner / `ADMIN` | Detail status booking & sisa waktu hold | `200`, `403`, `404` |
 | `POST` | `/api/bookings/:id/pay` | Owner | Membayar booking `PENDING` -> `CONFIRMED` & menerbitkan tiket | `200`, `400`, `403`, `404`, `410` |
 | `POST` | `/api/bookings/:id/cancel` | Owner | Membatalkan booking `PENDING` dan melepas kursi (`RELEASED`) | `200`, `400`, `403`, `404` |
@@ -233,7 +237,7 @@ Semua endpoint menggunakan format JSON standar (`{ success, data, message }` ata
 
 | Bagian | Teknologi Pilihan | Alasan Pemilihan |
 | :--- | :--- | :--- |
-| **Frontend** | **Blazor WebAssembly (.NET 8)** | Menggunakan bahasa C# yang sama dengan backend tanpa berpindah ke JavaScript. Berjalan sebagai SPA terpisah yang berkomunikasi via REST API (`ApiClient` berbasis `HttpClient` + JSON), menggunakan `AuthService` (`localStorage`) + `GuardedPage` untuk manajemen sesi & role, serta mendukung grid denah kursi (dengan auto-refresh tiap 10 detik & saat `409 Conflict`) dan countdown timer 10 menit berbasis `expiresAt` server. |
+| **Frontend** | **Blazor WebAssembly (.NET 8) + Tailwind CSS** | Menggunakan bahasa C# yang sama dengan backend tanpa berpindah ke JavaScript. Berjalan sebagai SPA terpisah yang berkomunikasi via REST API (`ApiClient` / `HttpClient` + JSON), menggunakan `AuthService` (`localStorage`) + `GuardedPage` untuk manajemen sesi & role, serta mendukung grid denah kursi (dengan auto-refresh tiap 10 detik & saat `409 Conflict`), halaman Pesanan Saya (`PENDING` & e-ticket), dan countdown timer 10 menit berbasis `expiresAt` server. |
 | **Backend** | **ASP.NET Core Web API (.NET 8)** | C# *strongly-typed* meminimalkan bug tipe data, performa tinggi untuk request bersamaan, serta memiliki fitur bawaan yang tepat sasaran: RBAC via `[Authorize(Roles = "ADMIN")]`, validasi DTO otomatis, dan `BackgroundService` untuk cleanup hold kadaluarsa. |
 | **Database** | **PostgreSQL 19** | Mendukung transaksi **ACID**, **Row-Level Locking (`SELECT ... FOR UPDATE`)**, dan **Partial Unique Index** sehingga pencegahan double-booking terjamin langsung di level engine database. |
 | **Akses Database** | **EF Core (`Npgsql`)** | Memudahkan migrasi skema 8 tabel lewat `CinemaDbContext` & `dotnet ef`, sekaligus tetap mendukung raw SQL `SELECT ... FOR UPDATE` dan CTE cleanup secara eksplisit di dalam `BeginTransactionAsync()`. |
