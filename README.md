@@ -29,7 +29,9 @@ Aplikasi pemesanan tiket bioskop berbasis **ASP.NET Core Web API (.NET 8)**, **B
    ```powershell
    dotnet ef database update --project CinemaTicket.Api
    psql -h localhost -U postgres -d cinema_ticket -f CinemaTicket.Api/Data/Seeder.sql
+   & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U postgres -d cinema_ticket -f CinemaTicket.
    ```
+  
 
 3. **Jalankan Backend API** (`http://localhost:5047/swagger`):
    ```powershell
