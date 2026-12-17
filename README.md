@@ -35,6 +35,7 @@ Aplikasi pemesanan tiket bioskop berbasis **ASP.NET Core Web API (.NET 8)**, **B
 
 3. **Jalankan Backend API** (`http://localhost:5047/swagger`):
    ```powershell
+   dotnet build CinemaTicket.sln      
    dotnet run --project CinemaTicket.Api
    ```
 
